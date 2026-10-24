@@ -18,7 +18,7 @@ Encoding: UTF-8
 RoxygenNote: 7.3.2
 Imports:
     ape, colourpicker, dplyr, DT, ggnewscale, ggplot2, ggtree, htmltools, readr, Rcpp, seqinr, shiny, shinyjs,
-    shinyWidgets, stats, tibble, treeio, utils, vegawidget, viridis
+    shinyWidgets, stats, treeio, utils, vegawidget, viridis
 Suggests:
     htmlwidgets,
     svglite,

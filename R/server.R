@@ -6,11 +6,11 @@
 
     # Creates file information for an example data file.
     .example_file <- function(filename) {
-        tibble::tibble(datapath = system.file("extdata",
-                                              filename,
-                                              package = "GWESExplorer",
-                                              mustWork = TRUE),
-                       name = filename)
+        data.frame(datapath = system.file("extdata",
+                                          filename,
+                                          package = "GWESExplorer",
+                                          mustWork = TRUE),
+                   name = filename)
     }
 
     # Example data files for the "Load example data" action.
@@ -183,10 +183,10 @@
     .render_outliers_table <- function(outlier_columns) {
         if (is.null(data$outliers)) {
             # Default table when there is no data.
-            return(DT::renderDT(tibble::tibble(Pos_1 = integer(),
-                                               Pos_2 = integer(),
-                                               MI = numeric(),
-                                               Distance = integer()),
+            return(DT::renderDT(data.frame(Pos_1 = integer(),
+                                           Pos_2 = integer(),
+                                           MI = numeric(),
+                                           Distance = integer()),
                                 server = FALSE,
                                 options = list(pageLength = 25, scrollX = TRUE)))
         }
