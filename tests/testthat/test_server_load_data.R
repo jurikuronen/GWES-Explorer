@@ -93,6 +93,61 @@ test_that(".read_data leaves existing session data unchanged when loading fails"
     expect_identical(data$circular_plot_spec, previous_circular_plot_spec)
 })
 
+test_that(".read_data reports circular preprocessing errors without replacing session data", {
+    outliers_path <- tempfile(fileext = ".outliers")
+    gff_path <- tempfile(fileext = ".gff3")
+    on.exit(unlink(c(outliers_path, gff_path)))
+
+    # Create a synthetic GFF with one 1,000-base gene per circular region.
+    gene_ends <- seq_len(.settings$circular_plot_region_count) * 1000L
+    genome_end <- max(gene_ends)
+    writeLines(c(
+        "##gff-version 3",
+        paste("##sequence-region chromosome 1", genome_end),
+        paste("chromosome", ".", "gene", gene_ends - 999L, gene_ends,
+              ".", "+", ".", paste0("ID=gene", seq_along(gene_ends)), sep = "\t")
+    ), gff_path)
+
+    cases <- list(
+        "MI range is zero" = list(
+            outliers = c("10 20 10 TRUE 1", "30 40 10 TRUE 1"),
+            error = "source_min &lt; source_max"
+        ),
+        "position outside the genome" = list(
+            outliers = paste(10, genome_end + 1L, genome_end - 9L, "TRUE", 1),
+            error = "Outlier position is not within a GFF3 feature."
+        )
+    )
+
+    for (case_name in names(cases)) {
+        error_case <- cases[[case_name]]
+        writeLines(error_case$outliers, outliers_path)
+
+        session_data <- new.env(parent = emptyenv())
+        previous_outliers <- data.frame(Pos_1 = 1L)
+        previous_circular_plot_spec <- list(name = "previous")
+        session_data$outliers <- previous_outliers
+        session_data$circular_plot_spec <- previous_circular_plot_spec
+
+        load_result <- .read_data(
+            data = session_data,
+            outliers_file = data.frame(datapath = outliers_path, name = "synthetic.outliers"),
+            tree_file = NULL,
+            fasta_file = NULL,
+            loci_file = NULL,
+            phenotype_file = NULL,
+            gff_file = data.frame(datapath = gff_path, name = "synthetic.gff3")
+        )
+
+        expect_identical(load_result$success, .STATUS_FAILURE, info = case_name)
+        expect_match(as.character(load_result$status), "Failed to prepare circular plot.",
+                     fixed = TRUE, info = case_name)
+        expect_match(as.character(load_result$status), error_case$error, fixed = TRUE, info = case_name)
+        expect_identical(session_data$outliers, previous_outliers, info = case_name)
+        expect_identical(session_data$circular_plot_spec, previous_circular_plot_spec, info = case_name)
+    }
+})
+
 test_that(".has_outliers_header detects headers", {
     outliers_path <- tempfile(fileext = ".outliers")
     on.exit(unlink(outliers_path))
