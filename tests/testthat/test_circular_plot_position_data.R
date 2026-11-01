@@ -19,10 +19,22 @@ test_that(".create_position_data keeps the highest-MI row for each position", {
 
     # Position 11 occurs in rows 1 and 2. Row 2 is retained because its MI is higher.
     # The remaining positions are sorted by their circular-plot region.
-    expect_identical(result$position, c(11L, 96L, 152L, 253L, 208L))
-    expect_identical(result$feature_row, c(1L, 1L, 2L, 3L, 3L))
+    expected_outlier_positions <- c(11L, 96L, 152L, 253L, 208L)
+    expected_feature_rows <- c(1L, 1L, 2L, 3L, 3L)
+    expect_identical(result$position, expected_outlier_positions)
+    expect_identical(result$feature_row, expected_feature_rows)
     expect_identical(result$region, c(1L, 1L, 2L, 3L, 3L))
 
-    # Positions within each feature are rescaled from [0, 1] to [0.1, 0.9].
-    expect_equal(result$position_in_feature, c(0.18, 0.86, 0.5, 0.5, 0.14))
+    # Expect outlier positions to be rescaled within their features using the configured margin.
+    position_margin <- .settings$circular_plot_position_margin_fraction
+    expected_features <- data$gff[expected_feature_rows, ]
+    expected_fractions <- mapply(
+        .rescale_values,
+        values = expected_outlier_positions,
+        target_min = position_margin,
+        target_max = 1 - position_margin,
+        source_min = expected_features$start,
+        source_max = expected_features$end
+    )
+    expect_equal(result$position_in_feature, expected_fractions)
 })

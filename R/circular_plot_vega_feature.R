@@ -12,14 +12,17 @@
 }
 
 .circular_plot_vega_feature_data <- function(feature_data) {
+    feature_span_fraction <- 1 - .settings$circular_plot_feature_gap_fraction
     list(
         list(
             name = "feature_data",
             values = feature_data,
             transform = list(
                 # Feature spans in degrees.
-                .vega_formula("angle_span_1", "feature_view_1_degrees * datum.position_step_size"),
-                .vega_formula("angle_span_2", "feature_view_2_degrees * datum.position_step_size"),
+                .vega_formula("angle_span_1",
+                              paste0(feature_span_fraction, " * feature_view_1_degrees * datum.position_step_size")),
+                .vega_formula("angle_span_2",
+                              paste0(feature_span_fraction, " * feature_view_2_degrees * datum.position_step_size")),
                 .vega_formula("angle_1",
                               paste0("(",
                                      .vega_get_region_angle(),
@@ -97,7 +100,6 @@
 }
 
 .circular_plot_vega_feature_marks_arcs <- function(selection) {
-    arc_width_fraction <- 1 - .settings$circular_plot_feature_gap_fraction
     list(
         type = "arc",
         from = list(data = paste0("feature_data_selected_", selection)),
@@ -113,12 +115,12 @@
                 y = list(signal = "center_y"),
                 startAngle = list(signal = paste0("PI / 2 + (datum.angle_",
                                                   selection,
-                                                  " - ", arc_width_fraction, " * datum.angle_span_",
+                                                  " - datum.angle_span_",
                                                   selection,
                                                   " / 2) * PI / 180")),
                 endAngle = list(signal = paste0("PI / 2 + (datum.angle_",
                                                 selection,
-                                                " + ", arc_width_fraction, " * datum.angle_span_",
+                                                " + datum.angle_span_",
                                                 selection,
                                                 " / 2) * PI / 180")),
                 innerRadius = list(signal = paste0("feature_view_", selection, "_radius - 5")),

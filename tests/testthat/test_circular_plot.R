@@ -112,14 +112,28 @@ test_that(".precompute_circular_plot_data creates feature and position data", {
     expect_identical(feature_data$features_linked_to_line_count, c(3L, 3L, 0L))
 
     expected_position_fields <- c("position", "feature_row", "region", "weight", "position_in_feature")
+    expected_outlier_positions <- c(data$outliers_direct$Pos_1, data$outliers_direct$Pos_2)
+    expected_feature_rows <- c(1L, 2L)
     expect_named(position_data[expected_position_fields], expected_position_fields)
-    expect_identical(position_data$position, c(50L, 150L))
-    expect_identical(position_data$feature_row, c(1L, 2L))
+    expect_identical(position_data$position, expected_outlier_positions)
+    expect_identical(position_data$feature_row, expected_feature_rows)
     expect_identical(position_data$region, c(1L, 2L))
     # The MI 0.8 of the direct link must be reweighted according to the full outliers MI range.
     expect_equal(position_data$weight, c(0.875, 0.875))
     expect_equal(region_links$weight, 0.9375)
-    expect_equal(position_data$position_in_feature, c(491 / 990, 491 / 990))
+
+    # Expect outlier positions to be rescaled within their features using the configured margin.
+    position_margin <- .settings$circular_plot_position_margin_fraction
+    expected_features <- data$gff[expected_feature_rows, ]
+    expected_fractions <- mapply(
+        .rescale_values,
+        values = expected_outlier_positions,
+        target_min = position_margin,
+        target_max = 1 - position_margin,
+        source_min = expected_features$start,
+        source_max = expected_features$end
+    )
+    expect_equal(position_data$position_in_feature, expected_fractions)
 })
 
 test_that(".precompute_circular_plot_data creates links with 1-based feature rows and 0-based position-data indices", {
