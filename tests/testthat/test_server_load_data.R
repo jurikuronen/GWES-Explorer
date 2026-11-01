@@ -664,3 +664,15 @@ test_that(".read_tree removes enclosing quotes", {
     expect_identical(result$success, .STATUS_SUCCESS)
     expect_identical(data$tree$tip.label, c("A", "B", "C"))
 })
+
+test_that(".read_tree replaces negative branch lengths with zero", {
+    tree_path <- tempfile()
+    on.exit(unlink(tree_path))
+    writeLines("(A:-1,B:2);", tree_path)
+    tree_data <- new.env(parent = emptyenv())
+
+    load_result <- .read_tree(tree_data, data.frame(datapath = tree_path, name = "synthetic.nwk"))
+
+    expect_identical(load_result$success, .STATUS_SUCCESS)
+    expect_equal(tree_data$tree$edge.length, c(0, 2))
+})
