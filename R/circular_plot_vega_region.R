@@ -161,6 +161,7 @@
 
 .circular_plot_vega_region_marks_links <- function() {
     list(
+        name = "region_link",
         type = "group",
         from = list(facet = list(name = "path", data = "region_links", field = "treepath")),
         marks = list(list(
