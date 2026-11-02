@@ -13,6 +13,7 @@
 
 .circular_plot_vega_feature_data <- function(feature_data) {
     feature_span_fraction <- 1 - .settings$circular_plot_feature_gap_fraction
+    region_angle_expr <- .vega_data_query("region_data", "datum.region - 1", "angle")
     list(
         list(
             name = "feature_data",
@@ -25,12 +26,12 @@
                               paste0(feature_span_fraction, " * feature_view_2_degrees * datum.position_step_size")),
                 .vega_formula("angle_1",
                               paste0("(",
-                                     .vega_get_region_angle(),
+                                     region_angle_expr,
                                      " + feature_view_1_rotation",
                                      " + feature_view_1_degrees * (datum.position_fraction - 0.5)) % 360")),
                 .vega_formula("angle_2",
                               paste0("(",
-                                     .vega_get_region_angle(),
+                                     region_angle_expr,
                                      " + feature_view_2_rotation",
                                      " + feature_view_2_degrees * (datum.position_fraction - 0.5)) % 360")),
                 .vega_formula("x_1", paste0("center_x + feature_view_1_radius * cos(PI * datum.angle_1 / 180)")),
@@ -39,18 +40,18 @@
                 .vega_formula("y_2", paste0("center_y + feature_view_2_radius * sin(PI * datum.angle_2 / 180)")),
                 .vega_formula("leftside_1",
                               paste0("inrange((",
-                                     .vega_get_region_angle(),
+                                     region_angle_expr,
                                      " + feature_view_1_rotation) % 360, [90, 270])")),
                 .vega_formula("leftside_2",
                               paste0("inrange((",
-                                     .vega_get_region_angle(),
+                                     region_angle_expr,
                                      " + feature_view_2_rotation) % 360, [90, 270])"))
             )
         ),
-        .vega_simple_filter("feature_data_selected_1", "feature_data", .is_selected_region("datum.region", 1)),
-        .vega_simple_filter("feature_data_selected_2", "feature_data", .is_selected_region("datum.region", 2)),
-        .vega_simple_filter("feature_data_selected_region_1", "region_data", .is_selected_region("datum.id", 1)),
-        .vega_simple_filter("feature_data_selected_region_2", "region_data", .is_selected_region("datum.id", 2))
+        .vega_filtered_data("feature_data_selected_1", "feature_data", .is_selected_region("datum.region", 1)),
+        .vega_filtered_data("feature_data_selected_2", "feature_data", .is_selected_region("datum.region", 2)),
+        .vega_filtered_data("feature_data_selected_region_1", "region_data", .is_selected_region("datum.id", 1)),
+        .vega_filtered_data("feature_data_selected_region_2", "region_data", .is_selected_region("datum.id", 2))
     )
 }
 
@@ -129,7 +130,7 @@
                 fillOpacity = list(
                     list(test = .is_selected_feature("datum.feature_row", selection),
                          signal = "region_feature_selected_opacity"),
-                    list(test = .feature_is_selected(selection), signal = "region_feature_inactive_opacity"),
+                    list(test = .feature_selection_is_set(selection), signal = "region_feature_inactive_opacity"),
                     list(signal = "region_feature_default_opacity")
                 )
             )

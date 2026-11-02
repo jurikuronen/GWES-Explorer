@@ -29,10 +29,10 @@
                               .vega_data_query("feature_data", "datum.feature_row - 1", "feature"))
             )
         ),
-        .vega_simple_filter("position_data_feature_1",
+        .vega_filtered_data("position_data_feature_1",
                             "position_data",
                             .is_selected_region("datum.region", 1)),
-        .vega_simple_filter("position_data_feature_2",
+        .vega_filtered_data("position_data_feature_2",
                             "position_data",
                             .is_selected_region("datum.region", 2))
     )
@@ -50,7 +50,7 @@
                 .vega_formula("y2", .vega_data_query("position_data", "datum.position_data_index_2", "y_2"))
             )
         ),
-        .vega_simple_filter("position_links_selected",
+        .vega_filtered_data("position_links_selected",
                             "position_links",
                             .and("show_position_links",
                                  .and(.is_selected_region("datum.region_1", 1),
@@ -95,7 +95,7 @@
                 stroke = list(
                     list(test = .position_link_is_selected(),
                          value = .settings$circular_plot_position_link_selected_color),
-                    list(test = .and(.is_connected_to_selected_feature(),
+                    list(test = .and(.position_link_is_connected_to_selected_feature(),
                                      .negate(.both_features_are_selected())),
                          value = .settings$circular_plot_position_link_active_color),
                     list(test = .some_feature_is_selected(),
@@ -106,7 +106,8 @@
                 strokeOpacity = list(
                     list(test = .position_link_is_selected(), signal = "position_link_selected_opacity"),
                     list(test = .both_features_are_selected(), signal = "position_link_inactive_opacity"),
-                    list(test = .is_connected_to_selected_feature(), signal = "position_link_active_opacity"),
+                    list(test = .position_link_is_connected_to_selected_feature(),
+                         signal = "position_link_active_opacity"),
                     list(signal = "position_link_default_opacity")
                 )
             )

@@ -95,9 +95,9 @@
             values = region_links,
             transform = list(.vega_formula("treepath",
                                            "treePath('region_data_tree', datum.source, datum.target)",
-                                           TRUE))
+                                           initonly = TRUE))
         ),
-        .vega_simple_filter("region_links_connected_to_selected_region", "region_links",
+        .vega_filtered_data("region_links_connected_to_selected_region", "region_links",
                             # Filter expression.
                             .and(.only_one_region_is_selected(),
                                  .or(.is_one_of_selected_regions("datum.source"),
@@ -180,7 +180,7 @@
                         list(test = .both_regions_are_selected(),
                              scale = "region_link_inactive_color_scale",
                              signal = "parent.weight"),
-                        list(test = .is_connected_to_selected_region(),
+                        list(test = .region_link_is_connected_to_selected_region(),
                              scale = "region_link_active_color_scale",
                              signal = "parent.weight"),
                         list(test = .some_region_is_selected(),
@@ -198,9 +198,9 @@
                         list(test = .both_regions_are_selected(),
                              signal = "region_link_inactive_opacity"),
                         list(test = .and(.some_region_is_selected(),
-                                         .negate(.is_connected_to_selected_region())),
+                                         .negate(.region_link_is_connected_to_selected_region())),
                              signal = "region_link_inactive_opacity"),
-                        list(test = .is_connected_to_selected_region(),
+                        list(test = .region_link_is_connected_to_selected_region(),
                              signal = "region_link_active_opacity"),
                         list(signal = "region_link_default_opacity * parent.weight")
                     ),
