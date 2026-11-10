@@ -1,9 +1,12 @@
-# Region circle data and links.
-.circular_plot_vega_region_data <- function(region_data, region_links) {
-    region_data <- .circular_plot_vega_region_data_tree(region_data)
-    region_data <- append(region_data, .circular_plot_vega_region_links(region_links))
+# Creates the region and region-link datasets for the circular plot.
+.circular_plot_vega_region_data <- function(region_hierarchy, region_links) {
+    c(
+        .circular_plot_vega_region_data_tree(region_hierarchy),
+        .circular_plot_vega_region_links(region_links)
+    )
 }
 
+# Creates color scales for region links.
 .circular_plot_vega_region_scales <- function() {
     list(
         .vega_color_scale("region_link_default_color_scale",
@@ -24,6 +27,7 @@
     )
 }
 
+# Creates the region marks for the circular plot.
 .circular_plot_vega_region_marks <- function() {
     list(
         .circular_plot_vega_region_marks_text(),
@@ -41,16 +45,16 @@
 #
 # Based on Vega's edge-bundling example (https://vega.github.io/vega/examples/edge-bundling/), which implements the
 # method by Holten (2006), https://doi.org/10.1109/TVCG.2006.147.
-.circular_plot_vega_region_data_tree <- function(region_data) {
+.circular_plot_vega_region_data_tree <- function(region_hierarchy) {
     # Precondition: the tree must have multiple regions per group.
-    group_region_counts <- table(region_data$parent_id[which(region_data$is_region)])
+    group_region_counts <- table(region_hierarchy$parent_id[which(region_hierarchy$is_region)])
     stopifnot(all(group_region_counts > 1))
 
     list(
         # Full data already in tree format with hidden parent nodes for the regions.
         list(
             name = "region_data_tree",
-            values = region_data,
+            values = region_hierarchy,
             transform = list(
                 list(type = "stratify", key = "id", parentKey = "parent_id"),
                 # Vega's edge-bundling example transforms the tree layout to a circular layout.
@@ -88,6 +92,7 @@
     )
 }
 
+# Creates region-link datasets for drawing links and highlighting connected regions.
 .circular_plot_vega_region_links <- function(region_links) {
     list(
         list(
@@ -98,13 +103,14 @@
                                            initonly = TRUE))
         ),
         .vega_filtered_data("region_links_connected_to_selected_region", "region_links",
-                            # Filter expression.
+                            # The filter expression.
                             .and(.only_one_region_is_selected(),
                                  .or(.is_one_of_selected_regions("datum.source"),
                                      .is_one_of_selected_regions("datum.target"))))
     )
 }
 
+# Creates labels showing the genomic coordinate range of each region group.
 .circular_plot_vega_region_marks_text <- function() {
     list(
         type = "text",
@@ -114,6 +120,7 @@
             update = list(
                 x = list(field = "x"),
                 y = list(field = "y"),
+                # Position the labels along the outside of the circle.
                 dy = list(signal = "16 * (datum.bottomside ? 1 : -1)"),
                 angle = list(signal = "datum.bottomside ? datum.angle - 90 : datum.angle + 90"),
                 align = list(value = "center"),
@@ -124,11 +131,12 @@
     )
 }
 
+# Creates the selectable region arcs for the circular plot.
 .circular_plot_vega_region_marks_arcs <- function() {
     arc_width_fraction <- 1 - .settings$circular_plot_region_gap_fraction
-    connected_regions <- paste("indata('region_links_connected_to_selected_region', 'source', datum.id)",
-                               "||",
-                               "indata('region_links_connected_to_selected_region', 'target', datum.id)")
+    region_is_connected_expr <- paste("indata('region_links_connected_to_selected_region', 'source', datum.id)",
+                                      "||",
+                                      "indata('region_links_connected_to_selected_region', 'target', datum.id)")
     list(
         type = "arc",
         name = "region_arc",
@@ -150,7 +158,7 @@
                 fillOpacity = list(
                     list(test = .is_one_of_selected_regions("datum.id"), signal = "region_feature_selected_opacity"),
                     list(test = .is_hovered_region("datum.id"), signal = "region_hovered_opacity"),
-                    list(test = connected_regions, signal = "region_connected_opacity"),
+                    list(test = region_is_connected_expr, signal = "region_connected_opacity"),
                     list(test = .some_region_is_selected(), signal = "region_feature_inactive_opacity"),
                     list(signal = "region_feature_default_opacity")
                 )
@@ -159,6 +167,7 @@
     )
 }
 
+# Creates the curved links between regions.
 .circular_plot_vega_region_marks_links <- function() {
     list(
         name = "region_link",
