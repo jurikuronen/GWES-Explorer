@@ -168,11 +168,11 @@ test_that(paste(
         "data('feature_data')[datum.feature_row - 1].feature"
     )
     expect_identical(
-        .get_vega_formula_expression(position_links, "x"),
+        .get_vega_formula_expression(position_links, "x_1"),
         "data('position_data')[datum.position_data_index_1].x_1"
     )
     expect_identical(
-        .get_vega_formula_expression(position_links, "x2"),
+        .get_vega_formula_expression(position_links, "x_2"),
         "data('position_data')[datum.position_data_index_2].x_2"
     )
 })
