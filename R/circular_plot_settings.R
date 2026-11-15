@@ -69,6 +69,9 @@
 # Region link tension: 0 draws straight lines; increasing the value (until 1) relaxes the links through the center.
 .settings$circular_plot_region_link_tension <- 0.7
 
+# Feature arc thickness in pixels.
+.settings$circular_plot_feature_arc_thickness <- 5
+
 # Feature view radius in pixels.
 .settings$circular_plot_feature_view_1_radius <- 300
 .settings$circular_plot_feature_view_2_radius <- 250
@@ -156,6 +159,10 @@
 ################################################################################
 # Settings derived from other settings, do not modify.
 ################################################################################
+
+# Minimum and maximum feature view radii in pixels.
+.settings$circular_plot_feature_view_min_radius <- .settings$circular_plot_feature_arc_thickness + 1
+.settings$circular_plot_feature_view_max_radius <- .settings$circular_plot_radius
 
 # Total number of circular plot regions.
 .settings$circular_plot_region_count <-

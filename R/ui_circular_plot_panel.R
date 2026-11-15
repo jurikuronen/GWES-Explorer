@@ -35,8 +35,8 @@
             shiny::sliderInput(
                 inputId = "circular_plot_feature_view_1_radius",
                 label = "Feature view 1 radius:",
-                min = 0,
-                max = 400,
+                min = .settings$circular_plot_feature_view_min_radius,
+                max = .settings$circular_plot_feature_view_max_radius,
                 value = .settings$circular_plot_feature_view_1_radius,
                 step = 1
             )
@@ -89,8 +89,8 @@
             shiny::sliderInput(
                 inputId = "circular_plot_feature_view_2_radius",
                 label = "Feature view 2 radius:",
-                min = 0,
-                max = 400,
+                min = .settings$circular_plot_feature_view_min_radius,
+                max = .settings$circular_plot_feature_view_max_radius,
                 value = .settings$circular_plot_feature_view_2_radius,
                 step = 1
             )

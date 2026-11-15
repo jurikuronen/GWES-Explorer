@@ -19,6 +19,7 @@
         list(name = "circle_degrees", value = .settings$circular_plot_circle_degrees),
         list(name = "circle_rotation", value = .settings$circular_plot_rotation),
         list(name = "circle_radius", value = .settings$circular_plot_radius),
+        list(name = "feature_arc_thickness", value = .settings$circular_plot_feature_arc_thickness),
         list(name = "feature_view_1_radius", value = .settings$circular_plot_feature_view_1_radius),
         list(name = "feature_view_2_radius", value = .settings$circular_plot_feature_view_2_radius),
         list(name = "feature_view_1_degrees", value = .settings$circular_plot_feature_view_1_degrees),

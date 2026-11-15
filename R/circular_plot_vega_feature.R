@@ -133,7 +133,7 @@
                                                 " + datum.angle_span_",
                                                 selection,
                                                 " / 2) * PI / 180")),
-                innerRadius = list(signal = paste0("feature_view_", selection, "_radius - 5")),
+                innerRadius = list(signal = paste0("feature_view_", selection, "_radius - feature_arc_thickness")),
                 outerRadius = list(signal = paste0("feature_view_", selection, "_radius")),
                 strokeOpacity = list(value = 0),
                 fillOpacity = list(
@@ -267,11 +267,11 @@
                                                    "_radius + 20 + feature_label_text_size * 9 * !feature_view_",
                                                    selection,
                                                    "_flip_inwards")),
-                innerRadius = list(signal = paste0("feature_view_",
+                innerRadius = list(signal = paste0("max(0, feature_view_",
                                                    selection,
                                                    "_radius - 20 - feature_label_text_size * 9 * feature_view_",
                                                    selection,
-                                                   "_flip_inwards"))
+                                                   "_flip_inwards)"))
             )
         )
     )
