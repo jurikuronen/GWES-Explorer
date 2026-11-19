@@ -17,17 +17,11 @@
                                     "selected_feature_row_1",
                                     data$outliers_direct$Pos_1_feature_row[selected_row])
     vegawidget::vw_shiny_set_signal("circular_plot",
-                                    "selected_position_1",
-                                    data$outliers_direct$Pos_1[selected_row])
-    vegawidget::vw_shiny_set_signal("circular_plot",
                                     "selected_region_2",
                                     data$outliers_direct$Pos_2_region[selected_row])
     vegawidget::vw_shiny_set_signal("circular_plot",
                                     "selected_feature_row_2",
                                     data$outliers_direct$Pos_2_feature_row[selected_row])
-    vegawidget::vw_shiny_set_signal("circular_plot",
-                                    "selected_position_2",
-                                    data$outliers_direct$Pos_2[selected_row])
 }
 
 # Rescales values from a source range to a target range.

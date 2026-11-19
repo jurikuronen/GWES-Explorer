@@ -212,41 +212,6 @@
                 list(events = list(type = "click", filter = "!event.item && event.shiftKey"),
                      update = "null")
             )
-        ),
-
-        # Selected positions.
-        # TODO: remove; these signals are unused.
-        list(
-            name = "selected_position_1",
-            value = NULL,
-            on = list(
-                list(events = list(type = "click", markname = "region_arc", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", markname = "feature_text_1", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", markname = "feature_arc_1", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", markname = "feature_background_1", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", filter = "!event.item && !event.shiftKey"),
-                     update = "null")
-            )
-        ),
-        list(
-            name = "selected_position_2",
-            value = NULL,
-            on = list(
-                list(events = list(type = "click", markname = "region_arc", filter = "event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", markname = "feature_text_2", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", markname = "feature_arc_2", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", markname = "feature_background_2", filter = "!event.shiftKey"),
-                     update = "null"),
-                list(events = list(type = "click", filter = "!event.item && event.shiftKey"),
-                     update = "null")
-            )
         )
     )
 }
