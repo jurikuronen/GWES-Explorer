@@ -9,19 +9,27 @@
     })
 }
 
+# Updates circular-plot selections from a selected outlier-table row.
 .set_circular_plot_signals <- function(data, selected_row) {
+    # The server calls this function whenever a new outlier pair is selected and creates Shiny
+    # observers for that selection that send their value to Vega. Setting once = TRUE is necessary
+    # to remove the observers after sending the value.
     vegawidget::vw_shiny_set_signal("circular_plot",
                                     "selected_region_1",
-                                    data$outliers_direct$Pos_1_region[selected_row])
+                                    data$outliers_direct$Pos_1_region[selected_row],
+                                    once = TRUE)
     vegawidget::vw_shiny_set_signal("circular_plot",
                                     "selected_feature_row_1",
-                                    data$outliers_direct$Pos_1_feature_row[selected_row])
+                                    data$outliers_direct$Pos_1_feature_row[selected_row],
+                                    once = TRUE)
     vegawidget::vw_shiny_set_signal("circular_plot",
                                     "selected_region_2",
-                                    data$outliers_direct$Pos_2_region[selected_row])
+                                    data$outliers_direct$Pos_2_region[selected_row],
+                                    once = TRUE)
     vegawidget::vw_shiny_set_signal("circular_plot",
                                     "selected_feature_row_2",
-                                    data$outliers_direct$Pos_2_feature_row[selected_row])
+                                    data$outliers_direct$Pos_2_feature_row[selected_row],
+                                    once = TRUE)
 }
 
 # Rescales values from a source range to a target range.
