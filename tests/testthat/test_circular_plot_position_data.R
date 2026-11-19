@@ -38,3 +38,17 @@ test_that(".create_position_data keeps the highest-MI row for each position", {
     )
     expect_equal(result$position_in_feature, expected_fractions)
 })
+
+test_that(".create_position_data calculates outlier positions correctly in one-base features", {
+    gff <- data.frame(start = c(100, 101), end = c(100, 200))
+    direct_outliers <- data.frame(
+        Pos_1 = 100L, Pos_1_feature_row = 1L, Pos_1_region = 1L,
+        Pos_2 = 101L, Pos_2_feature_row = 2L, Pos_2_region = 2L,
+        MI = 0.8
+    )
+
+    result <- .create_position_data(direct_outliers, gff)
+
+    expect_equal(result$position_in_feature[result$position == 100L], 0.5)
+    expect_equal(result$position_in_feature[result$position == 101L], .settings$circular_plot_position_margin_fraction)
+})

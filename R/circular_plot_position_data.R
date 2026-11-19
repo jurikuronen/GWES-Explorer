@@ -37,7 +37,8 @@
     feature_start <- gff$start[position_data$feature_row]
     feature_end <- gff$end[position_data$feature_row]
     feature_span <- feature_end - feature_start
-    position_in_feature <- (position_data$position - feature_start) / feature_span
+
+    position_in_feature <- ifelse(feature_span == 0, 0.5, (position_data$position - feature_start) / feature_span)
 
     # Move positions near either end inward for display.
     position_margin <- .settings$circular_plot_position_margin_fraction
