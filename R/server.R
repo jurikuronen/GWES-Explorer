@@ -202,6 +202,9 @@
 
     # Updates the UI to reflect the loaded data.
     .update_data_ui <- function() {
+        .manhattan_plot_ranges$x <- NULL
+        .manhattan_plot_ranges$y <- NULL
+
         # Update the phenotype selector for the loaded data.
         .update_select_phenotype_input()
 
