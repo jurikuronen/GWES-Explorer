@@ -657,6 +657,30 @@ test_that(".read_gff reports chromosome range errors", {
     expect_match(as.character(result$status), "Failed to determine GFF3 region.", fixed = TRUE)
 })
 
+test_that(".read_gff reports a gene outside the declared chromosome range", {
+    region_end <- .minimum_circular_plot_range_length()
+    gff_path <- tempfile(fileext = ".gff3")
+    on.exit(unlink(gff_path))
+
+    writeLines(
+        c(
+            "##gff-version 3",
+            paste("##sequence-region chromosome 1", region_end),
+            paste0("chromosome\t.\tgene\t1\t", region_end + 1L, "\t.\t+\t.\tID=gene1;Name=gene1")
+        ),
+        gff_path
+    )
+
+    data <- new.env(parent = emptyenv())
+    data$outliers_direct <- data.frame(Pos_1 = 50L, Pos_2 = 150L)
+    result <- .read_gff(data, data.frame(datapath = gff_path, name = "out-of-range-gene.gff3"))
+
+    expect_identical(result$success, .STATUS_FAILURE)
+    expect_null(data$gff)
+    expect_match(as.character(result$status), "Failed to prepare GFF3 features.", fixed = TRUE)
+    expect_match(as.character(result$status), "GFF3 genes must be within the GFF3 region.", fixed = TRUE)
+})
+
 test_that(".read_tree detects the format from file names", {
     tree_paths <- c(newick = tempfile(), nexus = tempfile())
     on.exit(unlink(tree_paths))

@@ -277,24 +277,32 @@
         return(.status(.STATUS_FAILURE, "GFF3 file contains no 'gene' or 'CDS' features."))
     }
 
-    # Keep the feature locations and attributes needed for the circular plot.
-    data$gff <- dplyr::select(data$gff[data$gff$type == gff_type_filter, ], "start", "end", "attributes")
+    gff_result <- try({
+        # Keep the feature locations and attributes needed for the circular plot.
+        data$gff <- dplyr::select(data$gff[data$gff$type == gff_type_filter, ], "start", "end", "attributes")
 
-    # Extract feature names from the GFF3 attributes.
-    data$gff$Name <- .cpp_get_gff_name_from_attributes(data$gff$attributes)
+        # Extract feature names from the GFF3 attributes.
+        data$gff$Name <- .cpp_get_gff_name_from_attributes(data$gff$attributes)
 
-    # The full attribute strings are no longer needed.
-    data$gff$attributes <- NULL
+        # The full attribute strings are no longer needed.
+        data$gff$attributes <- NULL
 
-    # Sort the features in genomic order for intergenic region (IGR) calculation.
-    data$gff <- data$gff[order(data$gff$start, data$gff$end), ]
+        # Sort the features in genomic order for intergenic region (IGR) calculation.
+        data$gff <- data$gff[order(data$gff$start, data$gff$end), ]
 
-    # Find all IGRs with at least one outlier position and append them to the GFF3 data.
-    igrs <- .cpp_find_igrs_with_outliers(data$gff$start, data$gff$end, data$outliers_direct, ranges)
-    data$gff <- rbind(data$gff, igrs)
+        # Find all IGRs with at least one outlier position and append them to the GFF3 data.
+        igrs <- .cpp_find_igrs_with_outliers(data$gff$start, data$gff$end, data$outliers_direct, ranges)
+        data$gff <- rbind(data$gff, igrs)
 
-    # The new IGR rows were appended, so the data must be sorted again.
-    data$gff <- data$gff[order(data$gff$start, data$gff$end), ]
+        # The new IGR rows were appended, so the data must be sorted again.
+        data$gff <- data$gff[order(data$gff$start, data$gff$end), ]
+    }, silent = TRUE)
+    if (inherits(gff_result, "try-error")) {
+        data$gff <- NULL
+        return(.status(.STATUS_FAILURE, paste0("Failed to prepare GFF3 features.",
+                                               "<br><br>",
+                                               .escape_html(gff_result))))
+    }
 
     return(.status(.STATUS_SUCCESS, ""))
 }
