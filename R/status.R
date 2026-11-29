@@ -10,8 +10,8 @@
 # Creates a status result.
 .status <- function(status_code, status_message) {
     data.frame(
-        success = status_code,
+        status = status_code,
         # Use HTML formatting in status messages.
-        status = shiny::HTML(status_message)
+        status_msg = shiny::HTML(status_message)
     )
 }

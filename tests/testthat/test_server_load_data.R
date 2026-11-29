@@ -50,7 +50,7 @@ test_read_outliers <- function(lines) {
     data <- new.env(parent = emptyenv())
     file <- test_create_file("test.outliers", lines)
     result <- .read_outliers(data, file)
-    testthat::expect_identical(result$success, .STATUS_SUCCESS)
+    testthat::expect_identical(result$status, .STATUS_SUCCESS)
     data
 }
 
@@ -160,16 +160,16 @@ test_that(".read_outliers fails without data", {
     # Suppress expected warning about column types and names for R 4.0.0 version's readr.
     result1 <- suppressWarnings(.read_outliers(data, testfile1))
 
-    expect_identical(result1$success, .STATUS_FAILURE)
-    expect_identical(as.character(result1$status), test_outliers_too_few_direct_links_error)
+    expect_identical(result1$status, .STATUS_FAILURE)
+    expect_identical(as.character(result1$status_msg), test_outliers_too_few_direct_links_error)
     expect_null(data$outliers)
 
     # Empty file.
     testfile2 <- test_create_file("test.outliers", character())
     result2 <- suppressWarnings(.read_outliers(data, testfile2))
 
-    expect_identical(result2$success, .STATUS_FAILURE)
-    expect_true(startsWith(as.character(result2$status), test_outliers_read_failure_error))
+    expect_identical(result2$status, .STATUS_FAILURE)
+    expect_true(startsWith(as.character(result2$status_msg), test_outliers_read_failure_error))
     expect_null(data$outliers)
 })
 
@@ -184,8 +184,8 @@ test_that(".read_outliers fails without at least two direct outliers", {
         testfile <- test_create_file("test.outliers", test_cases[[test_case]])
         result <- .read_outliers(data, testfile)
 
-        expect_identical(result$success, .STATUS_FAILURE, info = test_case)
-        expect_identical(as.character(result$status), test_outliers_too_few_direct_links_error, info = test_case)
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case)
+        expect_identical(as.character(result$status_msg), test_outliers_too_few_direct_links_error, info = test_case)
         expect_null(data$outliers, info = test_case)
         expect_null(data$outliers_direct, info = test_case)
     }
@@ -246,8 +246,8 @@ test_that(".read_outliers fails with invalid data", {
         result <- suppressWarnings(.read_outliers(data, testfile))
 
         test_case_error <- paste(file_content, collapse = "\n")
-        expect_identical(result$success, .STATUS_FAILURE, info = test_case_error)
-        expect_match(as.character(result$status),
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case_error)
+        expect_match(as.character(result$status_msg),
                      test_outliers_read_failure_error,
                      fixed = TRUE,
                      info = test_case_error)
@@ -275,8 +275,8 @@ test_that(".read_outliers fails with missing required values", {
             result <- suppressWarnings(.read_outliers(data, file))
 
             test_case_error <- paste(input, column)
-            expect_identical(result$success, .STATUS_FAILURE, info = test_case_error)
-            expect_match(as.character(result$status), expected_message, fixed = TRUE, info = test_case_error)
+            expect_identical(result$status, .STATUS_FAILURE, info = test_case_error)
+            expect_match(as.character(result$status_msg), expected_message, fixed = TRUE, info = test_case_error)
             expect_null(data$outliers, info = test_case_error)
         }
     }
@@ -292,7 +292,7 @@ test_that(".read_tree detects tree format from the file", {
         data <- new.env(parent = emptyenv())
         result <- .read_tree(data, trees[[tree_name]])
 
-        expect_identical(result$success, .STATUS_SUCCESS, info = tree_name)
+        expect_identical(result$status, .STATUS_SUCCESS, info = tree_name)
         test_verify_tree_data(data, c("A", "B"), c(3, 3), c(1, 2), c(1, 2))
     }
 })
@@ -311,8 +311,8 @@ test_that(".read_tree fails with multiple trees", {
         data <- new.env(parent = emptyenv())
         result <- .read_tree(data, trees[[tree_name]])
 
-        expect_identical(result$success, .STATUS_FAILURE, info = tree_name)
-        expect_identical(as.character(result$status), test_tree_multiple_trees_error, info = tree_name)
+        expect_identical(result$status, .STATUS_FAILURE, info = tree_name)
+        expect_identical(as.character(result$status_msg), test_tree_multiple_trees_error, info = tree_name)
         expect_null(data$tree, info = tree_name)
     }
 })
@@ -323,8 +323,8 @@ test_that(".read_tree fails on not nex or nwk files", {
 
     result <- .read_tree(data, file)
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_identical(as.character(result$status), test_tree_unknown_format_error)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_identical(as.character(result$status_msg), test_tree_unknown_format_error)
 })
 
 test_that(".read_tree fails without data", {
@@ -337,8 +337,8 @@ test_that(".read_tree fails without data", {
         data <- new.env(parent = emptyenv())
         result <- suppressWarnings(.read_tree(data, trees[[tree_name]]))
 
-        expect_identical(result$success, .STATUS_FAILURE, info = tree_name)
-        expect_match(as.character(result$status), test_tree_read_failure_error, fixed = TRUE, info = tree_name)
+        expect_identical(result$status, .STATUS_FAILURE, info = tree_name)
+        expect_match(as.character(result$status_msg), test_tree_read_failure_error, fixed = TRUE, info = tree_name)
         expect_null(data$tree, info = tree_name)
     }
 })
@@ -353,8 +353,8 @@ test_that(".read_tree fails with invalid data", {
         data <- new.env(parent = emptyenv())
         result <- suppressWarnings(.read_tree(data, trees[[tree_name]]))
 
-        expect_identical(result$success, .STATUS_FAILURE, info = tree_name)
-        expect_match(as.character(result$status), test_tree_read_failure_error, fixed = TRUE, info = tree_name)
+        expect_identical(result$status, .STATUS_FAILURE, info = tree_name)
+        expect_match(as.character(result$status_msg), test_tree_read_failure_error, fixed = TRUE, info = tree_name)
         expect_null(data$tree, info = tree_name)
     }
 })
@@ -366,7 +366,7 @@ test_that(".read_tree removes enclosing quotes", {
 
     result <- .read_tree(data, file)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_tree_data(data, c("A", "B", "C"), c(4, 4, 4), c(1, 2, 3), c(1, 1, 1))
 })
 
@@ -378,7 +378,7 @@ test_that(".read_tree replaces negative branch lengths with zero", {
 
     result <- .read_tree(data, file)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_tree_data(data, c("A", "B"), c(3, 3), c(1, 2), c(0, 2))
 })
 
@@ -389,7 +389,7 @@ test_that(".read_msa reads typical data", {
 
     result <- .read_msa(data, fasta_file, loci_file)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     expect_identical(data$msa, matrix(
         c("A", "C", "G", "T", "G", "C"),
         nrow = 2, byrow = TRUE,
@@ -415,7 +415,7 @@ test_that(".read_msa fails with empty sequences or loci", {
         data <- new.env(parent = emptyenv())
         result <- suppressWarnings(.read_msa(data, test_cases[[test_case]]$fasta, test_cases[[test_case]]$loci))
 
-        expect_identical(result$success, .STATUS_FAILURE, info = test_case)
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case)
         expect_null(data$msa, info = test_case)
     }
 })
@@ -427,8 +427,8 @@ test_that(".read_msa fails with unequal sequence lengths", {
 
     result <- .read_msa(data, fasta_file, loci_file)
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_identical(as.character(result$status), test_fasta_invalid_sequence_lengths_error)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_identical(as.character(result$status_msg), test_fasta_invalid_sequence_lengths_error)
     expect_null(data$msa)
 })
 
@@ -439,8 +439,8 @@ test_that(".read_msa fails with invalid loci count", {
 
     result <- .read_msa(data, fasta_file, loci_file)
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_identical(as.character(result$status), test_loci_invalid_loci_count_error)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_identical(as.character(result$status_msg), test_loci_invalid_loci_count_error)
     expect_null(data$msa)
 })
 
@@ -454,7 +454,7 @@ test_that(".read_phenotype reads typical data", {
 
     result <- .read_phenotype(data, file)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     expect_identical(data$phenotype, data.frame(
         Encapsulation = c("Encapsulated", "Non-encapsulated"),
         Resistance = c("Susceptible", "Non-susceptible"),
@@ -476,8 +476,8 @@ test_that(".read_phenotype fails with no phenotype rows or columns", {
 
         result <- suppressWarnings(.read_phenotype(data, testfile))
 
-        expect_identical(result$success, .STATUS_FAILURE, info = test_case)
-        expect_match(as.character(result$status), test_cases[[test_case]]$message, fixed = TRUE, info = test_case)
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case)
+        expect_match(as.character(result$status_msg), test_cases[[test_case]]$message, fixed = TRUE, info = test_case)
         expect_null(data$phenotype, info = test_case)
     }
 })
@@ -489,8 +489,8 @@ test_that(".read_phenotype fails with invalid data", {
 
     result <- suppressWarnings(.read_phenotype(data, file))
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_match(as.character(result$status), test_phenotype_read_failure_error, fixed = TRUE)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_match(as.character(result$status_msg), test_phenotype_read_failure_error, fixed = TRUE)
     expect_null(data$phenotype)
 })
 
@@ -612,7 +612,7 @@ test_that(".read_gff inserts calculated IGRs and sorts the output", {
 
     result <- .read_gff(data, testfile)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_gff_data(data,
                          c(1, 1001, 2000, 3001),
                          c(1000, 1999, 3000, 300000),
@@ -633,7 +633,7 @@ test_that(".read_gff prefers gene features when available", {
 
     result <- .read_gff(data, testfile)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_gff_data(data, c(1, 200), c(100, 300), c("gene1", "gene2"))
 })
 
@@ -649,7 +649,7 @@ test_that(".read_gff uses CDS features when gene features are absent", {
 
     result <- .read_gff(data, testfile)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_gff_data(data, c(1, 201), c(100, 300), c("cds1", "cds2"))
 })
 
@@ -659,8 +659,8 @@ test_that(".read_gff fails without data", {
 
     result <- suppressWarnings(.read_gff(data, testfile))
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_identical(as.character(result$status), test_gff_no_data_error)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_identical(as.character(result$status_msg), test_gff_no_data_error)
     expect_null(data$gff)
 })
 
@@ -670,8 +670,8 @@ test_that(".read_gff fails with invalid data", {
 
     result <- suppressWarnings(.read_gff(data, testfile))
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_match(as.character(result$status), test_gff_invalid_regions_error, fixed = TRUE)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_match(as.character(result$status_msg), test_gff_invalid_regions_error, fixed = TRUE)
     expect_null(data$gff)
 })
 
@@ -684,8 +684,8 @@ test_that(".read_gff fails without features", {
 
     result <- .read_gff(data, testfile)
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_identical(as.character(result$status), test_gff_no_features_error)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_identical(as.character(result$status_msg), test_gff_no_features_error)
     expect_null(data$gff)
 })
 
@@ -701,9 +701,9 @@ test_that(".read_gff fails when range determination fails", {
 
     result <- .read_gff(data, testfile)
 
-    expect_identical(result$success, .STATUS_FAILURE)
+    expect_identical(result$status, .STATUS_FAILURE)
     expect_null(data$gff)
-    expect_match(as.character(result$status), test_gff_invalid_regions_error, fixed = TRUE)
+    expect_match(as.character(result$status_msg), test_gff_invalid_regions_error, fixed = TRUE)
 })
 
 test_that(".read_gff fails when feature preparation fails", {
@@ -718,9 +718,9 @@ test_that(".read_gff fails when feature preparation fails", {
 
     result <- .read_gff(data, testfile)
 
-    expect_identical(result$success, .STATUS_FAILURE)
+    expect_identical(result$status, .STATUS_FAILURE)
     expect_null(data$gff)
-    expect_match(as.character(result$status), test_gff_feature_preparation_error, fixed = TRUE)
+    expect_match(as.character(result$status_msg), test_gff_feature_preparation_error, fixed = TRUE)
 })
 
 test_that(".read_data fails without an outliers file", {
@@ -736,8 +736,8 @@ test_that(".read_data fails without an outliers file", {
         gff_file = NULL
     )
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_identical(as.character(result$status), test_outliers_missing_file_error)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_identical(as.character(result$status_msg), test_outliers_missing_file_error)
     expect_identical(as.list(data)[names(test_mock_data)], test_mock_data)
 })
 
@@ -763,8 +763,8 @@ test_that(".read_data fails without all tree files", {
         )
 
         test_case_error <- paste(test_case, collapse = " and ")
-        expect_identical(result$success, .STATUS_FAILURE, info = test_case_error)
-        expect_identical(as.character(result$status), test_tree_missing_files_error, info = test_case_error)
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case_error)
+        expect_identical(as.character(result$status_msg), test_tree_missing_files_error, info = test_case_error)
         expect_identical(as.list(data)[names(test_mock_data)], test_mock_data, info = test_case_error)
     }
 })
@@ -783,13 +783,13 @@ test_that(".read_data clears not-loaded data on success", {
         gff_file = NULL
     )
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     expect_setequal(names(data), test_data_fields)
     test_verify_outliers_data(data, c(1L, 4L), c(2L, 5L), c(3L, 6L), c(TRUE, TRUE), c(1.0, 1.0))
     for (field in setdiff(test_data_fields, c("outliers", "outliers_direct"))) {
         expect_null(data[[field]], info = field)
     }
-    expect_identical(as.character(result$status), "Files read:<br>- test.outliers")
+    expect_identical(as.character(result$status_msg), "Files read:<br>- test.outliers")
 })
 
 test_that(".read_data fails when any file reader fails", {
@@ -836,8 +836,8 @@ test_that(".read_data fails when any file reader fails", {
             gff_file = testfiles$gff_file
         ))
 
-        expect_identical(result$success, .STATUS_FAILURE, info = test_case)
-        expect_match(as.character(result$status), expected_messages[[test_case]], fixed = TRUE, info = test_case)
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case)
+        expect_match(as.character(result$status_msg), expected_messages[[test_case]], fixed = TRUE, info = test_case)
         expect_identical(as.list(data)[names(test_mock_data)], test_mock_data, info = test_case)
     }
 })
@@ -863,9 +863,9 @@ test_that(".read_data fails when circular plot preparation fails", {
         gff_file = gff_testfile
     )
 
-    expect_identical(result$success, .STATUS_FAILURE)
-    expect_match(as.character(result$status), test_circular_plot_preparation_error, fixed = TRUE)
-    expect_match(as.character(result$status), test_circular_plot_invalid_mi_range_error, fixed = TRUE)
+    expect_identical(result$status, .STATUS_FAILURE)
+    expect_match(as.character(result$status_msg), test_circular_plot_preparation_error, fixed = TRUE)
+    expect_match(as.character(result$status_msg), test_circular_plot_invalid_mi_range_error, fixed = TRUE)
     expect_identical(as.list(data)[names(test_mock_data)], test_mock_data)
 })
 
@@ -877,13 +877,13 @@ test_that(".clear_data clears data", {
 
     result <- .clear_data(data)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     for (field in test_data_fields) {
         testthat::expect_null(data[[field]], info = field)
     }
 
-    expected_status <- paste0("Cleared the following data:<br><br>- ", paste(test_data_labels, collapse = "<br>- "))
-    expect_identical(as.character(result$status), expected_status)
+    expected_status_msg <- paste0("Cleared the following data:<br><br>- ", paste(test_data_labels, collapse = "<br>- "))
+    expect_identical(as.character(result$status_msg), expected_status_msg)
 })
 
 test_that(".clear_data without data to clear", {
@@ -891,8 +891,8 @@ test_that(".clear_data without data to clear", {
 
     result <- .clear_data(data)
 
-    expect_identical(result$success, .STATUS_SUCCESS)
-    expect_identical(as.character(result$status), "There was no data to clear.")
+    expect_identical(result$status, .STATUS_SUCCESS)
+    expect_identical(as.character(result$status_msg), "There was no data to clear.")
     for (field in test_data_fields) {
         testthat::expect_null(data[[field]], info = field)
     }

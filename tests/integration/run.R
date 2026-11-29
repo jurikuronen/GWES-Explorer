@@ -20,8 +20,8 @@ run_integration_tests <- function() {
         phenotype_file = test_example_file("maela_phenotypes.csv"),
         gff_file = test_example_file("maela_gff.gff3")
     )
-    if (data_load_result$success != GWESExplorer:::.STATUS_SUCCESS) {
-        stop(as.character(data_load_result$status))
+    if (data_load_result$status != GWESExplorer:::.STATUS_SUCCESS) {
+        stop(as.character(data_load_result$status_msg))
     }
 
     # Since the integration tests run Vega in Node, the Vega JavaScript library must be loaded directly.

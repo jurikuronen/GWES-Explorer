@@ -12,7 +12,7 @@ test_that(".read_data loads the Maela example", {
         gff_file = test_example_file("maela_gff.gff3")
     )
 
-    expect_identical(result$success, .STATUS_SUCCESS)
+    expect_identical(result$status, .STATUS_SUCCESS)
     expect_identical(nrow(data$outliers), 21627L)
     expect_identical(nrow(data$outliers_direct), 172L)
     expect_s3_class(data$tree, "phylo")

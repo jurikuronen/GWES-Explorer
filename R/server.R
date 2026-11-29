@@ -161,13 +161,13 @@
                                   loci_file = loci_file,
                                   phenotype_file = phenotype_file,
                                   gff_file = gff_file)
-        if (load_status$success == .STATUS_SUCCESS) {
+        if (load_status$status == .STATUS_SUCCESS) {
             output$data_load_result <- shiny::renderText({"Data loaded!"})
             .update_data_ui()
         } else {
             output$data_load_result <- shiny::renderText({failure_message})
         }
-        output$data_load_status <- shiny::renderUI({ load_status$status })
+        output$data_load_status <- shiny::renderUI({ load_status$status_msg })
     }
 
     # Returns uploaded file data based on the file's reactive upload state.
@@ -263,7 +263,7 @@
         .update_data_ui()
 
         output$data_load_result <- shiny::renderText({"Cleared data."})
-        output$data_load_status <- shiny::renderUI({ clear_status$status })
+        output$data_load_status <- shiny::renderUI({ clear_status$status_msg })
     })
 
     # Handle the "Clear file selections" event: clear the file selections from the upload buttons.
@@ -279,12 +279,12 @@
         .render_file_upload_buttons()
 
         clear_status <- .clear_file_selections()
-        if (clear_status$success == .STATUS_FAILURE) {
+        if (clear_status$status == .STATUS_FAILURE) {
             output$data_load_result <- shiny::renderText({"Failed to clear file selections."})
         } else {
             output$data_load_result <- shiny::renderText({"Cleared file selections."})
         }
-        output$data_load_status <- shiny::renderUI({ clear_status$status })
+        output$data_load_status <- shiny::renderUI({ clear_status$status_msg })
     })
 
     # Handle a double-click event on the GWES Manhattan plot: zoom to the brushed area or reset the zoom.

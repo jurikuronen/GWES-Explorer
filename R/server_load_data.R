@@ -358,18 +358,18 @@
 
     # Read outliers file.
     read_outliers_status <- .read_outliers(loaded_data, outliers_file)
-    if (read_outliers_status$success == .STATUS_FAILURE) {
+    if (read_outliers_status$status == .STATUS_FAILURE) {
         return(read_outliers_status)
     }
 
     # Read tree, FASTA and loci files if provided.
     if (all(tree_data_files_provided)) {
         read_tree_status <- .read_tree(loaded_data, tree_file)
-        if (read_tree_status$success == .STATUS_FAILURE) {
+        if (read_tree_status$status == .STATUS_FAILURE) {
             return(read_tree_status)
         }
         read_msa_status <- .read_msa(loaded_data, fasta_file, loci_file)
-        if (read_msa_status$success == .STATUS_FAILURE) {
+        if (read_msa_status$status == .STATUS_FAILURE) {
             return(read_msa_status)
         }
     }
@@ -377,7 +377,7 @@
     # Read phenotype file if provided.
     if (!is.null(phenotype_file)) {
         read_phenotype_status <- .read_phenotype(loaded_data, phenotype_file)
-        if (read_phenotype_status$success == .STATUS_FAILURE) {
+        if (read_phenotype_status$status == .STATUS_FAILURE) {
             return(read_phenotype_status)
         }
     }
@@ -385,7 +385,7 @@
     # Read GFF3 file if provided.
     if (!is.null(gff_file)) {
         read_gff_status <- .read_gff(loaded_data, gff_file)
-        if (read_gff_status$success == .STATUS_FAILURE) {
+        if (read_gff_status$status == .STATUS_FAILURE) {
             return(read_gff_status)
         }
         circular_plot_result <- try(.precompute_circular_plot_data(loaded_data), silent = TRUE)
