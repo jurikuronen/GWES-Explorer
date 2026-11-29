@@ -71,8 +71,10 @@
     data$outliers <- data$outliers[order(-data$outliers$MI), ]
     data$outliers_direct <- data$outliers[data$outliers$Direct == TRUE, ]
 
-    if (nrow(data$outliers_direct) == 0) {
-        return(.status(.STATUS_FAILURE, "Outliers file must contain at least one direct outlier link."))
+    if (nrow(data$outliers_direct) < 2) {
+        data$outliers <- NULL
+        data$outliers_direct <- NULL
+        return(.status(.STATUS_FAILURE, "Outliers file must contain at least two direct outlier links."))
     }
 
     return(.status(.STATUS_SUCCESS, ""))
@@ -101,6 +103,10 @@
         return(.status(.STATUS_FAILURE, paste0("Failed to read tree file.",
                                                "<br><br>",
                                                .escape_html(error_msg))))
+    }
+
+    if (is.null(data$tree)) {
+        return(.status(.STATUS_FAILURE, "Failed to read tree file."))
     }
 
     if (inherits(data$tree, "multiPhylo")) {
@@ -190,6 +196,15 @@
                                                .escape_html(error_msg))))
     }
 
+    if (is.null(data$phenotype)) {
+        return(.status(.STATUS_FAILURE, "Failed to read phenotype data file."))
+    }
+
+    if (nrow(data$phenotype) == 0 || ncol(data$phenotype) == 0) {
+        data$phenotype <- NULL
+        return(.status(.STATUS_FAILURE, "Phenotype file contains no data."))
+    }
+
     return(.status(.STATUS_SUCCESS, ""))
 }
 
@@ -257,6 +272,16 @@
                                                "<br><br>",
                                                .escape_html(error_msg))))
     }
+
+    if (is.null(data$gff)) {
+        return(.status(.STATUS_FAILURE, "Failed to read GFF3 file."))
+    }
+
+    if (nrow(data$gff) == 0) {
+        data$gff <- NULL
+        return(.status(.STATUS_FAILURE, "GFF3 file contains no data."))
+    }
+
     ranges <- try(.determine_ranges(data, gff_file$datapath), silent = TRUE)
     if (inherits(ranges, "try-error")) {
         error_msg <- ranges

@@ -114,7 +114,7 @@ test_that(".read_data reports circular preprocessing errors without replacing se
             error = "source_min &lt; source_max"
         ),
         "position outside the genome" = list(
-            outliers = paste(10, genome_end + 1L, genome_end - 9L, "TRUE", 1),
+            outliers = c(paste(10, genome_end + 1L, genome_end - 9L, "TRUE", 1), "30 40 10 TRUE 0.5"),
             error = "Outlier position is not within a GFF3 feature."
         )
     )
@@ -172,7 +172,7 @@ test_that(".has_outliers_header detects headers", {
 test_that(".read_outliers reads required columns", {
     outliers_path <- tempfile(fileext = ".outliers")
     on.exit(unlink(outliers_path))
-    writeLines("10 20 10 1 0.5", outliers_path)
+    writeLines(c("10 20 10 1 0.5", "30 40 10 1 0.8"), outliers_path)
 
     data <- new.env(parent = emptyenv())
     result <- .read_outliers(
@@ -286,7 +286,7 @@ test_that(".read_outliers sorts outliers by MI descending", {
 test_that(".read_outliers reads the optional MI_wogaps column", {
     outliers_path <- tempfile(fileext = ".outliers")
     on.exit(unlink(outliers_path))
-    writeLines("10 20 10 1 0.5 0.4", outliers_path)
+    writeLines(c("10 20 10 1 0.5 0.4", "30 40 10 1 0.8 0.7"), outliers_path)
 
     data <- new.env(parent = emptyenv())
     result <- .read_outliers(
@@ -306,7 +306,8 @@ test_that(".read_outliers accepts additional columns", {
     on.exit(unlink(outliers_path))
     additional_values <- seq_len(20)
     writeLines(
-        paste(c(10, 20, 10, 1, 0.5, 0.4, additional_values), collapse = " "),
+        c(paste(c(10, 20, 10, 1, 0.5, 0.4, additional_values), collapse = " "),
+          paste(c(30, 40, 10, 1, 0.8, 0.7, additional_values), collapse = " ")),
         outliers_path
     )
 
@@ -376,9 +377,10 @@ test_that(".read_outliers rejects files without direct outlier links", {
     expect_identical(result$success, .STATUS_FAILURE)
     expect_identical(
         as.character(result$status),
-        "Outliers file must contain at least one direct outlier link."
+        "Outliers file must contain at least two direct outlier links."
     )
-    expect_equal(nrow(data$outliers_direct), 0)
+    expect_null(data$outliers)
+    expect_null(data$outliers_direct)
 })
 
 test_that(".read_gff appends and sorts calculated IGRs", {
