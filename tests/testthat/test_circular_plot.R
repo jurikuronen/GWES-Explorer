@@ -1,8 +1,8 @@
 source("../test_helpers.R", local = TRUE)
 
-test_gff_feature_1 = "feature_1"
-test_gff_feature_2 = "feature_2"
-test_gff_igr = "IGR_0k"
+test_gff_feature_1 <- "feature_1"
+test_gff_feature_2 <- "feature_2"
+test_gff_igr <- "IGR_0k"
 
 # Expected error messages.
 test_invalid_source_range_error <- "Source range must have finite limits with source_min < source_max."
@@ -10,7 +10,7 @@ test_invalid_target_range_error <- "Target range must have finite limits with ta
 
 # Creates and precomputes circular plot test data.
 test_create_circular_plot_data <- function() {
-    test_set_region_counts(groups = 1, regions_per_group = 2)
+    test_set_region_counts(groups = 1, regions_per_group = 2) # nolint: object_usage_linter
     data <- new.env(parent = emptyenv())
 
     data$outliers <- data.frame(

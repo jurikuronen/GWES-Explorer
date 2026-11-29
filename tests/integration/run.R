@@ -13,12 +13,14 @@ run_integration_tests <- function() {
     example_data <- new.env(parent = emptyenv())
     data_load_result <- GWESExplorer:::.read_data(
         example_data,
+        # nolint start: object_usage_linter
         outliers_file = test_example_file("maela_outliers.outliers"),
         tree_file = test_example_file("maela_tree.nex"),
         fasta_file = test_example_file("maela_fasta.fasta"),
         loci_file = test_example_file("maela_loci.loci"),
         phenotype_file = test_example_file("maela_phenotypes.csv"),
         gff_file = test_example_file("maela_gff.gff3")
+        # nolint end
     )
     if (data_load_result$status != GWESExplorer:::.STATUS_SUCCESS) {
         stop(as.character(data_load_result$status_msg))

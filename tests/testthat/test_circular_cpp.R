@@ -43,8 +43,10 @@ test_that(".cpp_create_bidirectional_position_links creates two link rows for ea
         expect_identical(test_position_data$position[result$position_data_index_2[link_rows] + 1],
                          c(outlier$Pos_2, outlier$Pos_1), info = test_case_error)
 
-        expect_identical(result$region_1[link_rows], c(outlier$Pos_1_region, outlier$Pos_2_region), info = test_case_error)
-        expect_identical(result$region_2[link_rows], c(outlier$Pos_2_region, outlier$Pos_1_region), info = test_case_error)
+        expect_identical(result$region_1[link_rows], c(outlier$Pos_1_region, outlier$Pos_2_region),
+                         info = test_case_error)
+        expect_identical(result$region_2[link_rows], c(outlier$Pos_2_region, outlier$Pos_1_region),
+                         info = test_case_error)
         expect_identical(result$feature_row_1[link_rows], c(outlier$Pos_1_feature_row, outlier$Pos_2_feature_row),
                          info = test_case_error)
         expect_identical(result$feature_row_2[link_rows], c(outlier$Pos_2_feature_row, outlier$Pos_1_feature_row),
@@ -64,7 +66,8 @@ test_that(".cpp_create_bidirectional_position_links fails with invalid position 
         "zero position" = list(positions = c(positions, 0L), error = test_circular_invalid_position_data_error),
         "negative position" = list(positions = c(positions, -1L), error = test_circular_invalid_position_data_error),
         "NA position" = list(positions = c(positions, NA_integer_), error = test_circular_invalid_position_data_error),
-        "duplicate position" = list(positions = c(positions, positions[1]), error = test_circular_duplicate_positions_error),
+        "duplicate position" = list(positions = c(positions, positions[1]),
+                                    error = test_circular_duplicate_positions_error),
         "empty position data" = list(positions = integer(), error = test_circular_missing_position_error),
         "missing Pos_1" = list(positions = setdiff(positions, test_outliers_direct$Pos_1[1]),
                                error = test_circular_missing_position_error),

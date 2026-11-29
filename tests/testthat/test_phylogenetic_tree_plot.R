@@ -40,11 +40,11 @@ test_create_test_input <- function(selected_outlier_rows = integer(), phenotype_
 # Draws the tree plot with the given selections.
 test_draw_tree_plot <- function(data, input) {
     # Regression check: drawing heatmaps used to output warnings.
-    expect_silent({
+    testthat::expect_silent({
         plot <- .create_phylogenetic_tree_plot(data, input)
         result <- ggplot2::ggplot_build(plot)
     })
-    expect_s3_class(plot, "ggtree")
+    testthat::expect_s3_class(plot, "ggtree")
     result
 }
 
@@ -55,7 +55,7 @@ test_get_heatmap_layers <- function(plot) {
 
 # Verifies that the drawn heatmap contains the expected values for each sample and column.
 test_verify_heatmap_data <- function(layer, expected_heatmap) {
-    observed_values = paste(layer$data$lab, layer$data$variable, layer$data$value)
+    observed_values <- paste(layer$data$lab, layer$data$variable, layer$data$value)
 
     # Convert expected_heatmap, which is:
     #     expected_heatmap:
@@ -63,13 +63,13 @@ test_verify_heatmap_data <- function(layer, expected_heatmap) {
     #       S1    A    G
     #       S2    C    T
     # to c("S1 1 A", "S2 1 C", "S1 2 G", "S2 2 T" to compare with observed_values.
-    expected_values = paste(
+    expected_values <- paste(
         rep(rownames(expected_heatmap), times = ncol(expected_heatmap)),
         rep(colnames(expected_heatmap), each = nrow(expected_heatmap)),
         as.matrix(expected_heatmap)
     )
 
-    expect_identical(sort(observed_values), sort(expected_values))
+    testthat::expect_identical(sort(observed_values), sort(expected_values))
 }
 
 test_that(".create_phylogenetic_tree_plot returns the base tree without selections", {

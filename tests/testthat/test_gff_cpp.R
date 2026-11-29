@@ -13,9 +13,9 @@ test_gff_outlier_outside_features_error <- "Outlier position is not within a GFF
 # Verifies the coordinates and names of the returned IGRs.
 test_verify_igr_data <- function(result, starts, ends, igr_names, info = NULL) {
     result <- result[order(result$start), ]
-    expect_equal(result$start, starts, info = info)
-    expect_equal(result$end, ends, info = info)
-    expect_identical(as.character(result$Name), igr_names, info = info)
+    testthat::expect_equal(result$start, starts, info = info)
+    testthat::expect_equal(result$end, ends, info = info)
+    testthat::expect_identical(as.character(result$Name), igr_names, info = info)
 }
 
 test_that(".cpp_get_gff_name_from_attributes extracts Name attributes", {
