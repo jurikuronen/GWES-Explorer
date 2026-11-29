@@ -10,7 +10,7 @@ permissions:
 jobs:
   check-release:
     name: R release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       R_KEEP_PKG_SOURCE: yes
 
@@ -48,7 +48,7 @@ jobs:
 
   check-minimum-r:
     name: R 4.0.0
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       R_KEEP_PKG_SOURCE: yes
       RSPM: https://packagemanager.posit.co/cran/2021-07-14
