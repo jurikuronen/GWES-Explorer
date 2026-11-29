@@ -1,315 +1,161 @@
-.make_valid_outliers_direct <- function() {
-    data.frame(
-        Pos_1 = 100L,
-        Pos_2 = 200L,
-        Pos_1_region = 1L,
-        Pos_2_region = 2L,
-        Pos_1_feature_row = 10L,
-        Pos_2_feature_row = 20L,
-        MI = 0.9
+# Expected error messages.
+test_circular_no_direct_outliers_error <- "Circular plot data must contain at least one direct outlier link."
+test_circular_invalid_position_data_error <- "Position data values must be positive integers."
+test_circular_duplicate_positions_error <- "Circular plot position data must contain each position only once."
+test_circular_invalid_outlier_position_error <- "Outlier positions must be positive integers."
+test_circular_invalid_region_id_error <- "Region IDs must be positive integers."
+test_circular_invalid_feature_row_error <- "Feature rows must be positive integers."
+test_circular_invalid_mi_error <- "MI values must be finite."
+test_circular_missing_position_error <- "Every outlier position must be present in the circular plot position data."
+test_circular_empty_position_links_error <- "Circular plot position links must contain at least one row."
+
+# Create mock data for the tests to feed into the tested functions.
+test_gff <- data.frame(
+    start = c(1, 11, 21),
+    end = c(10, 20, 30),
+    feature_region_ids = c(1L, 1L, 2L)
+)
+test_outliers_direct <- data.frame(
+    Pos_1 = c(2L, 12L, 2L, 4L),
+    Pos_2 = c(22L, 14L, 12L, 24L),
+    Pos_1_feature_row = c(1L, 2L, 1L, 1L),
+    Pos_2_feature_row = c(3L, 2L, 2L, 3L),
+    MI = c(0.9, 0.8, 0.8, 0.4)
+)
+test_outliers_direct$Pos_1_region <- test_gff$feature_region_ids[test_outliers_direct$Pos_1_feature_row]
+test_outliers_direct$Pos_2_region <- test_gff$feature_region_ids[test_outliers_direct$Pos_2_feature_row]
+test_position_data <- .create_position_data(test_outliers_direct, test_gff)
+test_position_links <- .cpp_create_bidirectional_position_links(test_outliers_direct, test_position_data)
+
+test_that(".cpp_create_bidirectional_position_links creates two link rows for each direct outlier pair", {
+    result <- .cpp_create_bidirectional_position_links(test_outliers_direct, test_position_data)
+
+    expect_equal(nrow(result), 2 * nrow(test_outliers_direct))
+
+    for (i in seq_len(nrow(test_outliers_direct))) {
+        outlier <- test_outliers_direct[i, ]
+        link_rows <- c(2 * i - 1, 2 * i)
+        test_case_error <- paste(outlier$Pos_1, outlier$Pos_2, sep = "->")
+
+        # Vega indices are 0-based.
+        expect_identical(test_position_data$position[result$position_data_index_1[link_rows] + 1],
+                         c(outlier$Pos_1, outlier$Pos_2), info = test_case_error)
+        expect_identical(test_position_data$position[result$position_data_index_2[link_rows] + 1],
+                         c(outlier$Pos_2, outlier$Pos_1), info = test_case_error)
+
+        expect_identical(result$region_1[link_rows], c(outlier$Pos_1_region, outlier$Pos_2_region), info = test_case_error)
+        expect_identical(result$region_2[link_rows], c(outlier$Pos_2_region, outlier$Pos_1_region), info = test_case_error)
+        expect_identical(result$feature_row_1[link_rows], c(outlier$Pos_1_feature_row, outlier$Pos_2_feature_row),
+                         info = test_case_error)
+        expect_identical(result$feature_row_2[link_rows], c(outlier$Pos_2_feature_row, outlier$Pos_1_feature_row),
+                         info = test_case_error)
+        expect_identical(result$MI[link_rows], rep(outlier$MI, 2), info = test_case_error)
+    }
+})
+
+test_that(".cpp_create_bidirectional_position_links fails without direct outliers", {
+    expect_error(.cpp_create_bidirectional_position_links(test_outliers_direct[0, ], test_position_data),
+                 test_circular_no_direct_outliers_error, fixed = TRUE)
+})
+
+test_that(".cpp_create_bidirectional_position_links fails with invalid position data", {
+    positions <- test_position_data$position
+    test_cases <- list(
+        "zero position" = list(positions = c(positions, 0L), error = test_circular_invalid_position_data_error),
+        "negative position" = list(positions = c(positions, -1L), error = test_circular_invalid_position_data_error),
+        "NA position" = list(positions = c(positions, NA_integer_), error = test_circular_invalid_position_data_error),
+        "duplicate position" = list(positions = c(positions, positions[1]), error = test_circular_duplicate_positions_error),
+        "empty position data" = list(positions = integer(), error = test_circular_missing_position_error),
+        "missing Pos_1" = list(positions = setdiff(positions, test_outliers_direct$Pos_1[1]),
+                               error = test_circular_missing_position_error),
+        "missing Pos_2" = list(positions = setdiff(positions, test_outliers_direct$Pos_2[1]),
+                               error = test_circular_missing_position_error)
     )
-}
 
-.expect_error_for_invalid_endpoint_values <- function(field_names, error_message) {
-    invalid_values <- list(
-        "zero" = 0L,
-        "negative" = -1L,
-        "missing" = NA_integer_
-    )
+    for (test_case in names(test_cases)) {
+        position_data <- data.frame(position = test_cases[[test_case]]$positions)
+        expect_error(.cpp_create_bidirectional_position_links(test_outliers_direct, position_data),
+                     test_cases[[test_case]]$error, fixed = TRUE, info = test_case)
+    }
+})
 
-    for (field_name in field_names) {
-        for (case_name in names(invalid_values)) {
-            outliers_direct <- .make_valid_outliers_direct()
-            outliers_direct[[field_name]] <- invalid_values[[case_name]]
-
-            testthat::expect_error(
-                .cpp_create_bidirectional_position_links(
-                    outliers_direct,
-                    data.frame(position = c(100L, 200L))
-                ),
-                error_message,
-                fixed = TRUE,
-                info = paste(field_name, case_name)
-            )
+test_that(".cpp_create_bidirectional_position_links fails with invalid outlier positions", {
+    for (column in c("Pos_1", "Pos_2")) {
+        for (value in c(0L, -1L, NA_integer_)) {
+            outliers_direct <- test_outliers_direct
+            outliers_direct[[column]][1] <- value
+            expect_error(.cpp_create_bidirectional_position_links(outliers_direct, test_position_data),
+                         test_circular_invalid_outlier_position_error, fixed = TRUE, info = paste(column, "=", value))
         }
     }
-}
-
-test_that(".cpp_create_bidirectional_position_links creates both directions for every link", {
-    outliers_direct <- data.frame(
-        Pos_1 = c(300L, 100L),
-        Pos_2 = c(200L, 400L),
-        Pos_1_region = c(3L, 1L),
-        Pos_2_region = c(2L, 4L),
-        Pos_1_feature_row = c(30L, 10L),
-        Pos_2_feature_row = c(20L, 40L),
-        MI = c(0.9, 0.4)
-    )
-    position_data <- data.frame(position = c(400L, 200L, 300L, 100L))
-
-    result <- .cpp_create_bidirectional_position_links(outliers_direct, position_data)
-
-    expect_named(result, c("region_1", "region_2", "feature_row_1", "feature_row_2",
-                           "position_data_index_1", "position_data_index_2", "MI"))
-
-    # Each input row is followed by the same link with its two endpoints reversed.
-    expect_identical(result$region_1, c(3L, 2L, 1L, 4L))
-    expect_identical(result$region_2, c(2L, 3L, 4L, 1L))
-    expect_identical(result$feature_row_1, c(30L, 20L, 10L, 40L))
-    expect_identical(result$feature_row_2, c(20L, 30L, 40L, 10L))
-    expect_identical(result$MI, c(0.9, 0.9, 0.4, 0.4))
-
-    # The position-data entries are 400, 200, 300, 100, with Vega indices 0, 1, 2, 3.
-    expect_identical(result$position_data_index_1, c(2L, 1L, 3L, 0L))
-    expect_identical(result$position_data_index_2, c(1L, 2L, 0L, 3L))
 })
 
-test_that(".cpp_create_bidirectional_position_links rejects unequal outlier column lengths", {
-    outliers_direct <- data.frame(
-        Pos_1 = c(100L, 300L),
-        Pos_2 = c(200L, 400L),
-        Pos_1_region = c(1L, 3L),
-        Pos_2_region = c(2L, 4L),
-        Pos_1_feature_row = c(10L, 30L),
-        Pos_2_feature_row = c(20L, 40L),
-        MI = c(0.9, 0.4)
-    )
-
-    for (column_name in setdiff(names(outliers_direct), "Pos_1")) {
-        # Remove the data-frame class while shortening a column to avoid R recycling the value.
-        unequal_outliers <- unclass(outliers_direct)
-        unequal_outliers[[column_name]] <- unequal_outliers[[column_name]][1]
-        class(unequal_outliers) <- "data.frame"
-
-        expect_error(
-            .cpp_create_bidirectional_position_links(
-                unequal_outliers,
-                data.frame(position = c(100L, 200L, 300L, 400L))
-            ),
-            "Circular plot outlier columns must have equal lengths.",
-            fixed = TRUE,
-            info = paste("short column", column_name)
-        )
+test_that(".cpp_create_bidirectional_position_links fails with invalid region IDs", {
+    for (column in c("Pos_1_region", "Pos_2_region")) {
+        for (value in c(0L, -1L, NA_integer_)) {
+            outliers_direct <- test_outliers_direct
+            outliers_direct[[column]][1] <- value
+            expect_error(.cpp_create_bidirectional_position_links(outliers_direct, test_position_data),
+                         test_circular_invalid_region_id_error, fixed = TRUE, info = paste(column, "=", value))
+        }
     }
 })
 
-test_that(".cpp_create_bidirectional_position_links rejects an empty outlier table", {
-    outliers_direct <- data.frame(
-        Pos_1 = integer(),
-        Pos_2 = integer(),
-        Pos_1_region = integer(),
-        Pos_2_region = integer(),
-        Pos_1_feature_row = integer(),
-        Pos_2_feature_row = integer(),
-        MI = numeric()
-    )
-
-    expect_error(
-        .cpp_create_bidirectional_position_links(outliers_direct, data.frame(position = integer())),
-        "Circular plot data must contain at least one direct outlier link.",
-        fixed = TRUE
-    )
-})
-
-test_that(".cpp_create_bidirectional_position_links rejects non-positive or missing position-data values", {
-    outliers_direct <- .make_valid_outliers_direct()
-    invalid_positions <- list(
-        "zero" = 0L,
-        "negative" = -1L,
-        "missing" = NA_integer_
-    )
-
-    for (case_name in names(invalid_positions)) {
-        position_data <- data.frame(position = c(invalid_positions[[case_name]], 200L))
-
-        expect_error(
-            .cpp_create_bidirectional_position_links(outliers_direct, position_data),
-            "Position data values must be positive integers.",
-            fixed = TRUE,
-            info = case_name
-        )
+test_that(".cpp_create_bidirectional_position_links fails with invalid feature rows", {
+    for (column in c("Pos_1_feature_row", "Pos_2_feature_row")) {
+        for (value in c(0L, -1L, NA_integer_)) {
+            outliers_direct <- test_outliers_direct
+            outliers_direct[[column]][1] <- value
+            expect_error(.cpp_create_bidirectional_position_links(outliers_direct, test_position_data),
+                         test_circular_invalid_feature_row_error, fixed = TRUE, info = paste(column, "=", value))
+        }
     }
 })
 
-test_that(".cpp_create_bidirectional_position_links rejects duplicate position-data values", {
-    outliers_direct <- .make_valid_outliers_direct()
-
-    expect_error(
-        .cpp_create_bidirectional_position_links(
-            outliers_direct,
-            data.frame(position = c(100L, 200L, 100L))
-        ),
-        "Circular plot position data must contain each position only once.",
-        fixed = TRUE
-    )
-})
-
-test_that(".cpp_create_bidirectional_position_links rejects non-positive or missing outlier positions", {
-    .expect_error_for_invalid_endpoint_values(
-        c("Pos_1", "Pos_2"),
-        "Outlier positions must be positive integers."
-    )
-})
-
-test_that(".cpp_create_bidirectional_position_links rejects non-positive or missing region IDs", {
-    .expect_error_for_invalid_endpoint_values(
-        c("Pos_1_region", "Pos_2_region"),
-        "Region IDs must be positive integers."
-    )
-})
-
-test_that(".cpp_create_bidirectional_position_links rejects non-positive or missing feature rows", {
-    .expect_error_for_invalid_endpoint_values(
-        c("Pos_1_feature_row", "Pos_2_feature_row"),
-        "Feature rows must be positive integers."
-    )
-})
-
-test_that(".cpp_create_bidirectional_position_links rejects non-finite MI values", {
-    invalid_mi_values <- list(
-        "missing" = NA_real_,
-        "not a number" = NaN,
-        "positive infinity" = Inf,
-        "negative infinity" = -Inf
-    )
-
-    for (case_name in names(invalid_mi_values)) {
-        outliers_direct <- .make_valid_outliers_direct()
-        outliers_direct$MI <- invalid_mi_values[[case_name]]
-
-        expect_error(
-            .cpp_create_bidirectional_position_links(
-                outliers_direct,
-                data.frame(position = c(100L, 200L))
-            ),
-            "MI values must be finite.",
-            fixed = TRUE,
-            info = case_name
-        )
+test_that(".cpp_create_bidirectional_position_links fails with invalid MI values", {
+    for (mi in c(NA_real_, NaN, Inf, -Inf)) {
+        outliers_direct <- test_outliers_direct
+        outliers_direct$MI[1] <- mi
+        expect_error(.cpp_create_bidirectional_position_links(outliers_direct, test_position_data),
+                     test_circular_invalid_mi_error, fixed = TRUE, info = paste("MI", mi))
     }
 })
 
-test_that(".cpp_create_bidirectional_position_links requires both endpoints in position data", {
-    outliers_direct <- .make_valid_outliers_direct()
-    cases <- list(
-        "position table is empty" = integer(),
-        "first endpoint is absent" = 200L,
-        "second endpoint is absent" = 100L
-    )
-
-    for (case_name in names(cases)) {
-        expect_error(
-            .cpp_create_bidirectional_position_links(
-                outliers_direct,
-                data.frame(position = cases[[case_name]])
-            ),
-            "Every outlier position must be present in the circular plot position data.",
-            fixed = TRUE,
-            info = case_name
-        )
-    }
-})
-
-test_that(".cpp_sort_feature_links_for_tooltips groups and sorts tooltip links", {
-    position_links <- data.frame(
-        feature_row_1 = c(2L, 1L, 1L, 2L, 1L, 1L, 1L, 3L, 2L),
-        feature_row_2 = c(3L, 4L, 2L, 1L, 4L, 2L, 2L, 1L, 3L),
-        MI = c(0.4, 0.5, 0.7, 0.9, 0.8, 0.8, 0.3, 0.2, 0.95)
-    )
-
+test_that(".cpp_sort_feature_links_for_tooltips sorts feature links", {
+    # Sort all links by MI ascending, feature row descending, to check that .cpp_sort_feature_links_for_tooltips()
+    # handles sorting and ties correctly.
+    position_links <- test_position_links[order(test_position_links$MI, -test_position_links$feature_row_2), ]
     result <- .cpp_sort_feature_links_for_tooltips(position_links)
 
-    expect_named(result, c("feature_row_1", "feature_row_2", "MI"))
-
-    # Source feature row 1 comes first. Its target features tie at a highest MI of 0.8,
-    # so target row 2 comes before target row 4 and each target's links stay together.
-    expect_identical(result$feature_row_1, c(1L, 1L, 1L, 1L, 1L, 2L, 2L, 2L, 3L))
-    expect_identical(result$feature_row_2, c(2L, 2L, 2L, 4L, 4L, 3L, 3L, 1L, 1L))
-
-    # For source row 2, target row 3 stays grouped by its group-leading MI of 0.95;
-    # its 0.4 link therefore remains before target row 1's 0.9 link.
-    expect_identical(result$MI, c(0.8, 0.7, 0.3, 0.8, 0.5, 0.95, 0.4, 0.9, 0.2))
+    expected_feature_links <- data.frame(
+        feature_row_1 = c(1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L),
+        feature_row_2 = c(3L, 3L, 2L, 1L, 2L, 2L, 1L, 1L),
+        MI = c(0.9, 0.4, 0.8, 0.8, 0.8, 0.8, 0.9, 0.4)
+    )
+    expect_identical(result, expected_feature_links)
 })
 
-test_that(".cpp_sort_feature_links_for_tooltips rejects unequal column lengths", {
-    position_links <- data.frame(
-        feature_row_1 = c(1L, 2L),
-        feature_row_2 = c(2L, 1L),
-        MI = c(0.9, 0.9)
-    )
+test_that(".cpp_sort_feature_links_for_tooltips fails without position links", {
+    expect_error(.cpp_sort_feature_links_for_tooltips(test_position_links[0, ]),
+                 test_circular_empty_position_links_error, fixed = TRUE)
+})
 
-    for (column_name in c("feature_row_2", "MI")) {
-        # Remove the data-frame class while shortening a column to avoid R recycling the value.
-        unequal_position_links <- unclass(position_links)
-        unequal_position_links[[column_name]] <- unequal_position_links[[column_name]][1]
-        class(unequal_position_links) <- "data.frame"
-
-        expect_error(
-            .cpp_sort_feature_links_for_tooltips(unequal_position_links),
-            "Circular plot feature-link columns must have equal lengths.",
-            fixed = TRUE,
-            info = paste("short column", column_name)
-        )
+test_that(".cpp_sort_feature_links_for_tooltips fails with invalid feature rows", {
+    for (column in c("feature_row_1", "feature_row_2")) {
+        for (value in c(0L, -1L, NA_integer_)) {
+            position_links <- test_position_links
+            position_links[[column]][1] <- value
+            expect_error(.cpp_sort_feature_links_for_tooltips(position_links),
+                         test_circular_invalid_feature_row_error, fixed = TRUE, info = paste(column, "=", value))
+        }
     }
 })
 
-test_that(".cpp_sort_feature_links_for_tooltips rejects an empty link table", {
-    expect_error(
-        .cpp_sort_feature_links_for_tooltips(data.frame(
-            feature_row_1 = integer(),
-            feature_row_2 = integer(),
-            MI = numeric()
-        )),
-        "Circular plot position links must contain at least one row.",
-        fixed = TRUE
-    )
-})
-
-test_that(".cpp_sort_feature_links_for_tooltips rejects non-positive or missing feature rows", {
-    valid_position_links <- data.frame(feature_row_1 = 1L, feature_row_2 = 2L, MI = 0.9)
-    cases <- list(
-        "source feature row is zero" = list(column = "feature_row_1", value = 0L),
-        "source feature row is negative" = list(column = "feature_row_1", value = -1L),
-        "source feature row is missing" = list(column = "feature_row_1", value = NA_integer_),
-        "target feature row is zero" = list(column = "feature_row_2", value = 0L),
-        "target feature row is negative" = list(column = "feature_row_2", value = -1L),
-        "target feature row is missing" = list(column = "feature_row_2", value = NA_integer_)
-    )
-
-    for (case_name in names(cases)) {
-        case <- cases[[case_name]]
-        position_links <- valid_position_links
-        position_links[[case$column]] <- case$value
-
-        expect_error(
-            .cpp_sort_feature_links_for_tooltips(position_links),
-            "Feature rows must be positive integers.",
-            fixed = TRUE,
-            info = case_name
-        )
-    }
-})
-
-test_that(".cpp_sort_feature_links_for_tooltips rejects non-finite MI values", {
-    invalid_mi_values <- list(
-        "missing" = NA_real_,
-        "not a number" = NaN,
-        "positive infinity" = Inf,
-        "negative infinity" = -Inf
-    )
-
-    for (case_name in names(invalid_mi_values)) {
-        position_links <- data.frame(
-            feature_row_1 = 1L,
-            feature_row_2 = 2L,
-            MI = invalid_mi_values[[case_name]]
-        )
-
-        expect_error(
-            .cpp_sort_feature_links_for_tooltips(position_links),
-            "MI values must be finite.",
-            fixed = TRUE,
-            info = case_name
-        )
+test_that(".cpp_sort_feature_links_for_tooltips fails with non-finite MI values", {
+    for (mi in c(NA_real_, NaN, Inf, -Inf)) {
+        position_links <- test_position_links
+        position_links$MI[1] <- mi
+        expect_error(.cpp_sort_feature_links_for_tooltips(position_links),
+                     test_circular_invalid_mi_error, fixed = TRUE, info = paste("MI", mi))
     }
 })

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createView, setSignal, markItems } = require('../vega.cjs');
 
-test('outliers stay at their expected positions within features during rotation', async testContext => {
+test('outlier markers rotate with their feature arcs', async testContext => {
     const vegaView = await createView(testContext);
     const outlierPositions = vegaView.data('position_data');
     assert.ok(outlierPositions.length > 0, 'Outlier positions are missing from the circular plot data');
@@ -16,8 +16,9 @@ test('outliers stay at their expected positions within features during rotation'
             await setSignal(vegaView, `selected_region_${featureView}`, regionId);
             const expectedMarkerCount = outlierPositions.filter(outlier => outlier.region === regionId).length;
 
-            // Check every degree only in the first region.
+            // Check every degree only in the first region to speed up the test.
             const rotationStepDegrees = regionId === regionIds[0] ? 1 : 45;
+
             for (let rotationDegrees = 0; rotationDegrees < 360; rotationDegrees += rotationStepDegrees) {
                 await setSignal(vegaView, `feature_view_${featureView}_rotation`, rotationDegrees);
                 const featureArcs = markItems(vegaView, `feature_arc_${featureView}`);

@@ -7,24 +7,18 @@ run_integration_tests <- function() {
         stop("Node.js is required to run integration tests.")
     }
 
-    # Creates file information for an example data file.
-    example_file <- function(example_filename) {
-        data.frame(
-            datapath = system.file("extdata", example_filename, package = "GWESExplorer", mustWork = TRUE),
-            name = example_filename
-        )
-    }
+    source("tests/test_helpers.R", local = TRUE)
 
     # Read the example Maela data.
     example_data <- new.env(parent = emptyenv())
     data_load_result <- GWESExplorer:::.read_data(
         example_data,
-        outliers_file = example_file("maela_outliers.outliers"),
-        tree_file = example_file("maela_tree.nex"),
-        fasta_file = example_file("maela_fasta.fasta"),
-        loci_file = example_file("maela_loci.loci"),
-        phenotype_file = example_file("maela_phenotypes.csv"),
-        gff_file = example_file("maela_gff.gff3")
+        outliers_file = test_example_file("maela_outliers.outliers"),
+        tree_file = test_example_file("maela_tree.nex"),
+        fasta_file = test_example_file("maela_fasta.fasta"),
+        loci_file = test_example_file("maela_loci.loci"),
+        phenotype_file = test_example_file("maela_phenotypes.csv"),
+        gff_file = test_example_file("maela_gff.gff3")
     )
     if (data_load_result$success != GWESExplorer:::.STATUS_SUCCESS) {
         stop(as.character(data_load_result$status))

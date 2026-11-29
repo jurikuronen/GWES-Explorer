@@ -1,22 +1,29 @@
-.tree_plot_test_data <- function() {
-    sample_names <- c("6673_8#6", "6631_2#6")
-
+# Creates test data for the tree plot.
+test_create_tree_plot_data <- function() {
     data <- new.env(parent = emptyenv())
-    data$tree <- ape::read.tree(text = paste0("(", paste0(sample_names, ":1", collapse = ","), ");"))
+
+    data$tree <- ape::read.tree(text = "(S1:1,S2:1);")
+    sample_names <- data$tree$tip.label
+    #  Sample    1    2    3
+    #    S1      R    -    G
+    #    S2      G    N    C
     data$msa <- matrix(
-        c("A", "C", "G", "T"),
-        nrow = 2L,
-        dimnames = list(sample_names, c("1601843", "1891918"))
+        c("R", "G", "-", "N", "G", "C"),
+        nrow = 2,
+        dimnames = list(sample_names, c("1", "2", "3"))
     )
     data$phenotype <- data.frame(
+        Encapsulation = c("Encapsulated", "Encapsulated"),
         Resistance = c("Non-susceptible", "Susceptible"),
         row.names = sample_names
     )
-    data$outliers_direct <- data.frame(Pos_1 = 1601843L, Pos_2 = 1891918L)
+    # Sample 3 will not get drawn.
+    data$outliers_direct <- data.frame(Pos_1 = 1, Pos_2 = 2)
     data
 }
 
-.tree_plot_test_input <- function(phenotype_column = 0L, selected_outlier_rows = integer()) {
+# Creates the input data selections for the .create_phylogenetic_tree_plot function.
+test_create_test_input <- function(selected_outlier_rows = integer(), phenotype_column = 0) {
     list(
         select_phenotype = phenotype_column,
         outliers_table_rows_selected = selected_outlier_rows,
@@ -30,76 +37,103 @@
     )
 }
 
-# gheatmap() adds one tile layer for each heatmap. Count those layers in the finished plot.
-.count_tree_plot_heatmaps <- function(plot) {
-    sum(vapply(
-        plot$layers,
-        function(layer) inherits(layer$geom, "GeomTile"),
-        logical(1L)
-    ))
+# Draws the tree plot with the given selections.
+test_draw_tree_plot <- function(data, input) {
+    # Regression check: drawing heatmaps used to output warnings.
+    expect_silent({
+        plot <- .create_phylogenetic_tree_plot(data, input)
+        result <- ggplot2::ggplot_build(plot)
+    })
+    expect_s3_class(plot, "ggtree")
+    result
 }
 
-test_that(".create_phylogenetic_tree_plot returns the base tree when no rows are selected", {
-    data <- .tree_plot_test_data()
-    input <- .tree_plot_test_input()
+# Get the heatmap layers added by the .create_phylogenetic_tree_plot function.
+test_get_heatmap_layers <- function(plot) {
+    which(vapply(plot$layers, function(layer) inherits(layer$geom, "GeomTile"), TRUE))
+}
 
-    result <- .create_phylogenetic_tree_plot(data, input)
+# Verifies that the drawn heatmap contains the expected values for each sample and column.
+test_verify_heatmap_data <- function(layer, expected_heatmap) {
+    observed_values = paste(layer$data$lab, layer$data$variable, layer$data$value)
 
-    expect_false(is.null(result))
-})
-
-test_that(".create_phylogenetic_tree_plot draws the phenotype heatmap without warnings", {
-    data <- .tree_plot_test_data()
-    input <- .tree_plot_test_input(phenotype_column = 1L)
-
-    expect_silent({
-        result <- .create_phylogenetic_tree_plot(data, input)
-        ggplot2::ggplot_build(result)
-    })
-
-    expect_identical(.count_tree_plot_heatmaps(result), 1L)
-})
-
-test_that(".create_phylogenetic_tree_plot draws the MSA heatmap without warnings", {
-    data <- .tree_plot_test_data()
-    input <- .tree_plot_test_input(selected_outlier_rows = 1L)
-
-    expect_silent({
-        result <- .create_phylogenetic_tree_plot(data, input)
-        ggplot2::ggplot_build(result)
-    })
-
-    expect_identical(.count_tree_plot_heatmaps(result), 1L)
-})
-
-test_that(".create_phylogenetic_tree_plot draws other MSA symbols in grey", {
-    data <- .tree_plot_test_data()
-    # Specify any unlisted MSA symbol.
-    data$msa[1L, 1L] <- "R"
-    input <- .tree_plot_test_input(selected_outlier_rows = 1L)
-
-    result <- .create_phylogenetic_tree_plot(data, input)
-    built_plot <- ggplot2::ggplot_build(result)
-    heatmap_layer <- which(vapply(
-        result$layers,
-        function(layer) inherits(layer$geom, "GeomTile"),
-        logical(1L)
-    ))
-
-    expect_true("grey50" %in% built_plot$data[[heatmap_layer]]$fill)
-})
-
-test_that(".create_phylogenetic_tree_plot draws both heatmaps without warnings", {
-    data <- .tree_plot_test_data()
-    input <- .tree_plot_test_input(
-        phenotype_column = 1L,
-        selected_outlier_rows = 1L
+    # Convert expected_heatmap, which is:
+    #     expected_heatmap:
+    #             1    2
+    #       S1    A    G
+    #       S2    C    T
+    # to c("S1 1 A", "S2 1 C", "S1 2 G", "S2 2 T" to compare with observed_values.
+    expected_values = paste(
+        rep(rownames(expected_heatmap), times = ncol(expected_heatmap)),
+        rep(colnames(expected_heatmap), each = nrow(expected_heatmap)),
+        as.matrix(expected_heatmap)
     )
 
-    expect_silent({
-        result <- .create_phylogenetic_tree_plot(data, input)
-        ggplot2::ggplot_build(result)
-    })
+    expect_identical(sort(observed_values), sort(expected_values))
+}
 
-    expect_identical(.count_tree_plot_heatmaps(result), 2L)
+test_that(".create_phylogenetic_tree_plot returns the base tree without selections", {
+    data <- test_create_tree_plot_data()
+    input <- test_create_test_input()
+
+    result <- test_draw_tree_plot(data, input)
+
+    expect_length(test_get_heatmap_layers(result$plot), 0)
+})
+
+test_that(".create_phylogenetic_tree_plot draws the phenotype column", {
+    data <- test_create_tree_plot_data()
+    input <- test_create_test_input(phenotype_column = 2)
+
+    result <- test_draw_tree_plot(data, input)
+
+    layers <- test_get_heatmap_layers(result$plot)
+    expect_length(layers, 1)
+    test_verify_heatmap_data(result$plot$layers[[layers[1]]], data$phenotype["Resistance"])
+})
+
+test_that(".create_phylogenetic_tree_plot draws the MSA columns", {
+    data <- test_create_tree_plot_data()
+    input <- test_create_test_input(selected_outlier_rows = 1)
+
+    result <- test_draw_tree_plot(data, input)
+
+    layers <- test_get_heatmap_layers(result$plot)
+    expect_length(layers, 1)
+    test_verify_heatmap_data(result$plot$layers[[layers[1]]], data$msa[, c("1", "2")])
+})
+
+test_that(".create_phylogenetic_tree_plot draws both heatmaps", {
+    data <- test_create_tree_plot_data()
+    input <- test_create_test_input(selected_outlier_rows = 1, phenotype_column = 1)
+
+    result <- test_draw_tree_plot(data, input)
+
+    layers <- test_get_heatmap_layers(result$plot)
+    expect_length(layers, 2)
+    test_verify_heatmap_data(result$plot$layers[[layers[1]]], data$phenotype["Encapsulation"])
+    test_verify_heatmap_data(result$plot$layers[[layers[2]]], data$msa[, c("1", "2")])
+})
+
+test_that(".create_phylogenetic_tree_plot colors non-ACGT MSA symbols by fixed colors", {
+    data <- test_create_tree_plot_data()
+    input <- test_create_test_input(selected_outlier_rows = 1)
+
+    result <- test_draw_tree_plot(data, input)
+
+    layers <- test_get_heatmap_layers(result$plot)
+    expect_length(layers, 1)
+
+    # Tree plot colors symbols in "ACGT" from viridis colors; "-N" get white and others grey colors.
+    # S1 column 1 is R (grey), column 2 "-" (white); S2 column 2 is "N" (white).
+    s1_y <- result$plot$data$y[which(result$plot$data$label == "S1")]
+    s2_y <- result$plot$data$y[which(result$plot$data$label == "S2")]
+
+    layer_data <- result$data[[layers]]
+    column_1 <- layer_data[layer_data$x == min(layer_data$x), ]
+    column_2 <- layer_data[layer_data$x == max(layer_data$x), ]
+
+    expect_identical(column_1$fill[column_1$y == s1_y], "grey50")
+    expect_identical(column_2$fill[column_2$y == s1_y], "white")
+    expect_identical(column_2$fill[column_2$y == s2_y], "white")
 })

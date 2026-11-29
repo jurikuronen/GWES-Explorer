@@ -12,6 +12,7 @@ test('feature views have valid radii and marker coordinates', async testContext 
     for (const featureView of [1, 2]) {
         const radiusSignal = `feature_view_${featureView}_radius`;
         const defaultRadius = vegaView.signal(radiusSignal);
+        assert.ok(Number.isFinite(defaultRadius), `Invalid default radius for view ${featureView}`);
         assert.ok(defaultRadius >= minimumRadius, 'Default radius is below the minimum');
         await setSignal(vegaView, `selected_region_${featureView}`, positions[0].region);
 
@@ -47,8 +48,9 @@ test('feature views have valid radii and marker coordinates', async testContext 
 
                 const markers = markItems(vegaView, `position_symbol_${featureView}`);
                 assert.ok(markers.length > 0, `Missing markers: ${context}`);
-                // Very soft check for valid marker positions.
+                const innerRadius = radius - vegaView.signal('feature_arc_thickness');
                 for (const marker of markers) {
+                    // Very soft check for valid marker positions.
                     assert.ok(
                         Number.isFinite(marker.x) && Number.isFinite(marker.y),
                         `Invalid marker coordinates: ${context}`
@@ -58,8 +60,8 @@ test('feature views have valid radii and marker coordinates', async testContext 
                         marker.y - vegaView.signal('center_y')
                     );
                     assert.ok(
-                        distanceFromCenter > 0 && distanceFromCenter <= radius,
-                        `Invalid marker position: ${context}`
+                        Math.abs(distanceFromCenter - innerRadius) < 1e-8,
+                        `Marker at distance ${distanceFromCenter}, expected ${innerRadius}: ${context}`
                     );
                 }
             }
