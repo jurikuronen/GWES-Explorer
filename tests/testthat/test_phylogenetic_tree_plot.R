@@ -115,7 +115,7 @@ test_that(".create_phylogenetic_tree_plot draws both heatmaps", {
     test_verify_heatmap_data(result$plot$layers[[layers[2]]], data$msa[, c("1", "2")])
 })
 
-test_that(".create_phylogenetic_tree_plot colors non-ACGT MSA symbols by fixed colors", {
+test_that(".create_phylogenetic_tree_plot uses the configured MSA colors", {
     data <- test_create_tree_plot_data()
     input <- test_create_test_input(selected_outlier_rows = 1)
 
@@ -124,8 +124,6 @@ test_that(".create_phylogenetic_tree_plot colors non-ACGT MSA symbols by fixed c
     layers <- test_get_heatmap_layers(result$plot)
     expect_length(layers, 1)
 
-    # Tree plot colors symbols in "ACGT" from viridis colors; "-N" get white and others grey colors.
-    # S1 column 1 is R (grey), column 2 "-" (white); S2 column 2 is "N" (white).
     s1_y <- result$plot$data$y[which(result$plot$data$label == "S1")]
     s2_y <- result$plot$data$y[which(result$plot$data$label == "S2")]
 
@@ -133,7 +131,10 @@ test_that(".create_phylogenetic_tree_plot colors non-ACGT MSA symbols by fixed c
     column_1 <- layer_data[layer_data$x == min(layer_data$x), ]
     column_2 <- layer_data[layer_data$x == max(layer_data$x), ]
 
-    expect_identical(column_1$fill[column_1$y == s1_y], "grey50")
-    expect_identical(column_2$fill[column_2$y == s1_y], "white")
-    expect_identical(column_2$fill[column_2$y == s2_y], "white")
+    # S1 has R at position 1 and a gap at position 2.
+    expect_identical(column_1$fill[column_1$y == s1_y], .settings$tree_msa_other_symbol_color)
+    expect_identical(column_2$fill[column_2$y == s1_y], .settings$tree_msa_gap_and_n_color)
+    # S2 has G at position 1 and N at position 2.
+    expect_identical(column_1$fill[column_1$y == s2_y], .settings$tree_msa_nucleotide_colors[["G"]])
+    expect_identical(column_2$fill[column_2$y == s2_y], .settings$tree_msa_gap_and_n_color)
 })

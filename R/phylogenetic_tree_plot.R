@@ -65,14 +65,10 @@
         selected_outlier_positions <- data$outliers_direct[selected_outlier_rows, c("Pos_1", "Pos_2")]
         selected_msa_positions <- as.character(sort(unique(unlist(selected_outlier_positions, use.names = FALSE))))
 
-        nucleotide_colors <- viridis::viridis(4)
         msa_color_by_symbol <- c(
-            "-" = "white",
-            "A" = nucleotide_colors[[1L]],
-            "C" = nucleotide_colors[[2L]],
-            "G" = nucleotide_colors[[3L]],
-            "N" = "white",
-            "T" = nucleotide_colors[[4L]]
+            "-" = .settings$tree_msa_gap_and_n_color,
+            .settings$tree_msa_nucleotide_colors,
+            "N" = .settings$tree_msa_gap_and_n_color
         )
 
         # Start a new fill scale so the MSA colors do not replace the phenotype colors.
@@ -99,8 +95,7 @@
         # Suppress also the fill-scale warning when replacing gheatmap()'s default fill scale.
         tree_plot <- suppressMessages(
             tree_plot + scale_fill_manual(values = msa_color_by_symbol,
-                                          # Draw other MSA symbols in grey.
-                                          na.value = "grey50")
+                                          na.value = .settings$tree_msa_other_symbol_color)
         )
 
         # Set the MSA legend text and key sizes.
