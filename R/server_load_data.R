@@ -52,7 +52,7 @@
         )
 
         readr::stop_for_problems(outliers)
-        if (anyNA(outliers[seq_len(5L)])) {
+        if (nrow(outliers) > 0L && anyNA(outliers[seq_len(5L)])) {
             stop("Required outlier columns must not contain missing values (NA).")
         }
 
@@ -67,15 +67,15 @@
                                                .escape_html(error_msg))))
     }
 
-    # Ensure that the outliers are sorted by MI descending.
-    data$outliers <- data$outliers[order(-data$outliers$MI), ]
-    data$outliers_direct <- data$outliers[data$outliers$Direct == TRUE, ]
-
-    if (nrow(data$outliers_direct) < 2) {
+    if (nrow(data$outliers) == 0L || sum(data$outliers$Direct) < 2L) {
         data$outliers <- NULL
         data$outliers_direct <- NULL
         return(.status(.STATUS_FAILURE, "Outliers file must contain at least two direct outlier links."))
     }
+
+    # Ensure that the outliers are sorted by MI descending.
+    data$outliers <- data$outliers[order(-data$outliers$MI), ]
+    data$outliers_direct <- data$outliers[data$outliers$Direct == TRUE, ]
 
     return(.status(.STATUS_SUCCESS, ""))
 }
