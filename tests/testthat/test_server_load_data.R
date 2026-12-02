@@ -18,6 +18,8 @@ test_mock_data <- list(
 test_outliers_read_failure_error <- "Failed to read outliers file."
 test_outliers_too_few_direct_links_error <- "Outliers file must contain at least two direct outlier links."
 test_outliers_missing_values_error <- "Required outlier columns must not contain missing values (NA)."
+test_outliers_negative_position_error <- "Outlier positions must be non-negative."
+test_outliers_invalid_mi_error <- "Outlier MI values must be between 0 and 1."
 test_outliers_missing_file_error <- "Outliers file must be provided."
 test_tree_read_failure_error <- "Failed to read tree file."
 test_tree_multiple_trees_error <- "Tree file must contain a single phylogenetic tree."
@@ -110,10 +112,18 @@ test_that(".read_outliers reads typical data", {
     data <- test_read_outliers(c(
         "1 2 3 1 1.0",
         "4 5 6 1 1.0",
-        "7 8 9 0 1.0"
+        "7 8 9 0 1.0",
+        # Zero positions are accepted.
+        "0 1 2 1 1.0",
+        "1 0 2 1 0.0"
     ))
 
-    test_verify_outliers_data(data, c(1L, 4L, 7L), c(2L, 5L, 8L), c(3L, 6L, 9L), c(TRUE, TRUE, FALSE), c(1.0, 1.0, 1.0))
+    test_verify_outliers_data(data,
+                             c(1L, 4L, 7L, 0L, 1L),
+                             c(2L, 5L, 8L, 1L, 0L),
+                             c(3L, 6L, 9L, 2L, 2L),
+                             c(TRUE, TRUE, FALSE, TRUE, TRUE),
+                             c(1.0, 1.0, 1.0, 1.0, 0.0))
 })
 
 test_that(".read_outliers ignores header", {
@@ -237,7 +247,11 @@ test_that(".read_outliers fails with invalid data", {
         c(valid_row, "1 2 3.5 1 1.0"),
         c(valid_row, "1 2 3 2 1.0"),
         c(valid_row, "1 2 3 1 string"),
-        c(paste(valid_row, "1.0"), "1 2 3 1 1.0 string")
+        c(paste(valid_row, "1.0"), "1 2 3 1 1.0 string"),
+        # -2147483648 is a reserved value R maps to NA_integer_
+        c(valid_row, "-2147483648 1 2 1 1.0"),
+        # -9223372036854775808 is outside R's integer range.
+        c(valid_row, "1 -9223372036854775808 2 1 1.0")
     )
 
     for (file_content in test_file_contents) {
@@ -279,6 +293,53 @@ test_that(".read_outliers fails with missing required values", {
             expect_match(as.character(result$status_msg), expected_message, fixed = TRUE, info = test_case_error)
             expect_null(data$outliers, info = test_case_error)
         }
+    }
+})
+
+test_that(".read_outliers fails with negative positions", {
+    valid_rows <- c("1 2 3 1 1.0", "4 5 6 1 1.0")
+
+    test_file_contents <- list(
+        "-1 1 2 1 1.0",
+        "1 -1 2 1 1.0",
+        "-2147483647 1 2 0 1.0"
+    )
+
+    for (file_content in test_file_contents) {
+        data <- new.env(parent = emptyenv())
+        testfile <- test_create_file("test.outliers", c(valid_rows, file_content))
+        result <- .read_outliers(data, testfile)
+
+        expect_identical(result$status, .STATUS_FAILURE, info = file_content)
+        expect_match(as.character(result$status_msg),
+                     test_outliers_negative_position_error,
+                     fixed = TRUE,
+                     info = file_content)
+        expect_null(data$outliers, info = file_content)
+    }
+})
+
+test_that(".read_outliers fails with MI outside [0, 1]", {
+    valid_rows <- c("1 2 3 1 1.0", "4 5 6 1 1.0")
+
+    test_file_contents <- list(
+        "1 2 3 1 -0.01",
+        "4 5 6 0 1.01",
+        "1 2 3 1 -1e-300",
+        "4 5 6 0 1e300"
+    )
+
+    for (file_content in test_file_contents) {
+        data <- new.env(parent = emptyenv())
+        testfile <- test_create_file("test.outliers", c(valid_rows, file_content))
+        result <- .read_outliers(data, testfile)
+
+        expect_identical(result$status, .STATUS_FAILURE, info = file_content)
+        expect_match(as.character(result$status_msg),
+                     test_outliers_invalid_mi_error,
+                     fixed = TRUE,
+                     info = file_content)
+        expect_null(data$outliers, info = file_content)
     }
 })
 

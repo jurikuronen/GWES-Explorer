@@ -52,8 +52,16 @@
         )
 
         readr::stop_for_problems(outliers)
-        if (nrow(outliers) > 0L && anyNA(outliers[seq_len(5L)])) {
-            stop("Required outlier columns must not contain missing values (NA).")
+        if (nrow(outliers) > 0L) {
+            if (anyNA(outliers[seq_len(5L)])) {
+                stop("Required outlier columns must not contain missing values (NA).")
+            }
+            if (any(outliers$Pos_1 < 0L | outliers$Pos_2 < 0L)) {
+                stop("Outlier positions must be non-negative.")
+            }
+            if (any(outliers$MI < 0 | outliers$MI > 1)) {
+                stop("Outlier MI values must be between 0 and 1.")
+            }
         }
 
         outliers
