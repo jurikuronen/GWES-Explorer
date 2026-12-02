@@ -13,8 +13,8 @@
     .Call(`_GWESExplorer_get_gff_name_from_attributes`, attributes)
 }
 
-.cpp_find_igrs_with_outliers <- function(gene_start_positions, gene_end_positions, outliers_direct, region_ranges) {
-    .Call(`_GWESExplorer_find_igrs_with_outliers`, gene_start_positions, gene_end_positions, outliers_direct, region_ranges)
+.cpp_find_igrs_with_outliers <- function(feature_start_positions, feature_end_positions, outliers_direct, region_ranges) {
+    .Call(`_GWESExplorer_find_igrs_with_outliers`, feature_start_positions, feature_end_positions, outliers_direct, region_ranges)
 }
 
 .cpp_find_outlier_feature_rows <- function(feature_start_positions, feature_end_positions, outlier_positions_1, outlier_positions_2) {

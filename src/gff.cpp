@@ -77,16 +77,16 @@ Rcpp::CharacterVector get_gff_name_from_attributes(const Rcpp::CharacterVector& 
  * Expects that the GFF3 data has already been sorted by the caller.
 */
 // [[Rcpp::export(.cpp_find_igrs_with_outliers)]]
-Rcpp::DataFrame find_igrs_with_outliers(const Rcpp::NumericVector& gene_start_positions,
-                                        const Rcpp::NumericVector& gene_end_positions,
+Rcpp::DataFrame find_igrs_with_outliers(const Rcpp::NumericVector& feature_start_positions,
+                                        const Rcpp::NumericVector& feature_end_positions,
                                         const Rcpp::List& outliers_direct,
                                         const Rcpp::NumericVector& region_ranges)
 {
-    if (gene_start_positions.size() == 0) {
-        Rcpp::stop("GFF3 data must contain at least one gene.");
+    if (feature_start_positions.size() == 0) {
+        Rcpp::stop("GFF3 data must contain at least one feature.");
     }
 
-    if (gene_start_positions.size() != gene_end_positions.size()) {
+    if (feature_start_positions.size() != feature_end_positions.size()) {
         Rcpp::stop("GFF3 start and end columns must have equal lengths.");
     }
 
@@ -104,7 +104,7 @@ Rcpp::DataFrame find_igrs_with_outliers(const Rcpp::NumericVector& gene_start_po
     std::vector<std::size_t> igr_ends{};
     std::vector<std::string> igr_names{};
 
-    // Add an IGR between two genes if it contains at least one outlier.
+    // Add an IGR between two features if it contains at least one outlier.
     const auto add_igr_if_contains_outlier = [&sorted_outlier_positions,
                                               &igr_starts,
                                               &igr_ends,
@@ -131,67 +131,68 @@ Rcpp::DataFrame find_igrs_with_outliers(const Rcpp::NumericVector& gene_start_po
                                                      &igr_ends,
                                                      &igr_names,
                                                      region_start,
-                                                     region_end](std::size_t first_gene_start_position,
-                                                                 std::size_t furthest_seen_gene_end_position)
+                                                     region_end](std::size_t first_feature_start_position,
+                                                                 std::size_t furthest_seen_feature_end_position)
     {
-        const auto outlier_before_first_gene_it = upper_bound_prev(sorted_outlier_positions,
-                                                                   first_gene_start_position - 1);
-        const auto outlier_after_last_gene_it = upper_bound_prev(sorted_outlier_positions, region_end);
+        const auto outlier_before_first_feature_it = upper_bound_prev(sorted_outlier_positions,
+                                                                      first_feature_start_position - 1);
+        const auto outlier_after_last_feature_it = upper_bound_prev(sorted_outlier_positions, region_end);
 
-        const auto contains_outlier_before_first_gene
-            = outlier_before_first_gene_it != sorted_outlier_positions.end() &&
-              *outlier_before_first_gene_it >= region_start;
+        const auto contains_outlier_before_first_feature
+            = outlier_before_first_feature_it != sorted_outlier_positions.end() &&
+              *outlier_before_first_feature_it >= region_start;
 
-        const auto contains_outlier_after_last_gene = outlier_after_last_gene_it != sorted_outlier_positions.end() &&
-                                                      *outlier_after_last_gene_it > furthest_seen_gene_end_position;
+        const auto contains_outlier_after_last_feature
+            = outlier_after_last_feature_it != sorted_outlier_positions.end() &&
+              *outlier_after_last_feature_it > furthest_seen_feature_end_position;
 
-        if (!contains_outlier_before_first_gene && !contains_outlier_after_last_gene) {
+        if (!contains_outlier_before_first_feature && !contains_outlier_after_last_feature) {
             return;
         }
 
-        if (furthest_seen_gene_end_position < region_end) {
-            igr_starts.push_back(furthest_seen_gene_end_position + 1);
+        if (furthest_seen_feature_end_position < region_end) {
+            igr_starts.push_back(furthest_seen_feature_end_position + 1);
             igr_ends.push_back(region_end);
             igr_names.push_back("IGR_origin");
         }
 
-        if (region_start < first_gene_start_position) {
+        if (region_start < first_feature_start_position) {
             igr_starts.push_back(region_start);
-            igr_ends.push_back(first_gene_start_position - 1);
+            igr_ends.push_back(first_feature_start_position - 1);
             igr_names.push_back("IGR_origin");
         }
     };
 
-    std::size_t furthest_seen_gene_end_position = 0;
+    std::size_t furthest_seen_feature_end_position = 0;
 
-    // Check the regions between genes.
-    for (std::size_t i = 0; i < gene_start_positions.size(); ++i) {
-        const auto gene_start_position = static_cast<std::size_t>(gene_start_positions[i]);
-        const auto gene_end_position = static_cast<std::size_t>(gene_end_positions[i]);
+    // Check the regions between features.
+    for (std::size_t i = 0; i < feature_start_positions.size(); ++i) {
+        const auto feature_start_position = static_cast<std::size_t>(feature_start_positions[i]);
+        const auto feature_end_position = static_cast<std::size_t>(feature_end_positions[i]);
 
-        if (gene_start_position > gene_end_position) {
-            Rcpp::stop("A GFF3 gene start must not be after its end.");
+        if (feature_start_position > feature_end_position) {
+            Rcpp::stop("A GFF3 feature start must not be after its end.");
         }
 
-        if (gene_start_position < region_start || gene_end_position > region_end) {
-            Rcpp::stop("GFF3 genes must be within the GFF3 region.");
+        if (feature_start_position < region_start || feature_end_position > region_end) {
+            Rcpp::stop("GFF3 features must be within the GFF3 region.");
         }
 
         if (i > 0) {
-            if (gene_start_position < static_cast<std::size_t>(gene_start_positions[i - 1])) {
-                Rcpp::stop("GFF3 genes must be sorted by start position.");
+            if (feature_start_position < static_cast<std::size_t>(feature_start_positions[i - 1])) {
+                Rcpp::stop("GFF3 features must be sorted by start position.");
             }
 
-            if (gene_start_position > furthest_seen_gene_end_position + 1) {
-                add_igr_if_contains_outlier(furthest_seen_gene_end_position + 1, gene_start_position - 1);
+            if (feature_start_position > furthest_seen_feature_end_position + 1) {
+                add_igr_if_contains_outlier(furthest_seen_feature_end_position + 1, feature_start_position - 1);
             }
         }
 
-        furthest_seen_gene_end_position = std::max(furthest_seen_gene_end_position, gene_end_position);
+        furthest_seen_feature_end_position = std::max(furthest_seen_feature_end_position, feature_end_position);
     }
 
-    add_igr_origin_if_contains_outlier(static_cast<std::size_t>(gene_start_positions[0]),
-                                       furthest_seen_gene_end_position);
+    add_igr_origin_if_contains_outlier(static_cast<std::size_t>(feature_start_positions[0]),
+                                       furthest_seen_feature_end_position);
 
     return Rcpp::DataFrame::create(
             Rcpp::Named("start") = Rcpp::wrap(igr_starts),

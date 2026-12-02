@@ -1,11 +1,11 @@
 # Expected error messages.
 test_gff_missing_attributes_error <- "GFF3 attributes must not contain missing values."
-test_gff_no_genes_error <- "GFF3 data must contain at least one gene."
-test_gff_unequal_gene_columns_error <- "GFF3 start and end columns must have equal lengths."
+test_igr_no_features_error <- "GFF3 data must contain at least one feature."
+test_gff_feature_column_length_mismatch_error <- "GFF3 start and end columns must have equal lengths."
 test_gff_invalid_region_error <- "The GFF3 region must contain a valid start and end."
-test_gff_invalid_gene_range_error <- "A GFF3 gene start must not be after its end."
-test_gff_gene_outside_region_error <- "GFF3 genes must be within the GFF3 region."
-test_gff_unsorted_genes_error <- "GFF3 genes must be sorted by start position."
+test_gff_invalid_feature_range_error <- "A GFF3 feature start must not be after its end."
+test_gff_feature_outside_region_error <- "GFF3 features must be within the GFF3 region."
+test_gff_unsorted_features_error <- "GFF3 features must be sorted by start position."
 test_gff_no_feature_rows_error <- "Feature data must contain at least one row."
 test_gff_unequal_feature_columns_error <- "Feature start and end columns must have equal lengths."
 test_gff_outlier_outside_features_error <- "Outlier position is not within a GFF3 feature."
@@ -49,10 +49,10 @@ test_that(".cpp_get_gff_name_from_attributes fails with missing attributes", {
 
 # Regression test for a bug that caused false IGRs to be created when only the preceding feature's end position was
 # considered to determine IGRs, which failed when the previous feature's end overlapped another feature.
-test_that(".cpp_find_igrs_with_outliers handles overlapping genes", {
+test_that(".cpp_find_igrs_with_outliers handles overlapping features", {
     result <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = c(1, 10, 40),
-        gene_end_positions = c(30, 20, 100),
+        feature_start_positions = c(1, 10, 40),
+        feature_end_positions = c(30, 20, 100),
         outliers_direct = data.frame(Pos_1 = 25, Pos_2 = 50),
         region_ranges = c(1, 100)
     )
@@ -73,8 +73,8 @@ test_that(".cpp_find_igrs_with_outliers handles an IGR wrapping around origin", 
     )
 
     result <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = test_feature_start,
-        gene_end_positions = test_feature_end,
+        feature_start_positions = test_feature_start,
+        feature_end_positions = test_feature_end,
         outliers_direct = outliers_direct,
         region_ranges = c(test_region_start, test_region_end)
     )
@@ -87,7 +87,7 @@ test_that(".cpp_find_igrs_with_outliers handles an IGR wrapping around origin", 
     )
 })
 
-test_that(".cpp_find_igrs_with_outliers handles gene boundaries", {
+test_that(".cpp_find_igrs_with_outliers handles feature boundaries", {
     test_region_start <- 1
     test_region_end <- 100
     test_feature1_start <- 30
@@ -102,8 +102,8 @@ test_that(".cpp_find_igrs_with_outliers handles gene boundaries", {
     outliers_direct <- expand.grid(Pos_1 = test_positions, Pos_2 = test_positions)
 
     result <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = c(test_feature1_start, test_feature2_start),
-        gene_end_positions = c(test_feature1_end, test_feature2_end),
+        feature_start_positions = c(test_feature1_start, test_feature2_start),
+        feature_end_positions = c(test_feature1_end, test_feature2_end),
         outliers_direct = outliers_direct,
         region_ranges = c(test_region_start, test_region_end)
     )
@@ -119,8 +119,8 @@ test_that(".cpp_find_igrs_with_outliers handles region boundaries", {
 
     # Check with feature at region start.
     result1 <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = c(test_region_start, test_feature_start),
-        gene_end_positions = c(test_region_start + 1, test_feature_end),
+        feature_start_positions = c(test_region_start, test_feature_start),
+        feature_end_positions = c(test_region_start + 1, test_feature_end),
         outliers_direct = data.frame(Pos_1 = test_region_start + 2, Pos_2 = test_feature_end + 1),
         region_ranges = c(test_region_start, test_region_end)
     )
@@ -129,8 +129,8 @@ test_that(".cpp_find_igrs_with_outliers handles region boundaries", {
 
     # Check with feature at region end.
     result2 <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = c(test_feature_start, test_region_end - 1),
-        gene_end_positions = c(test_feature_end, test_region_end),
+        feature_start_positions = c(test_feature_start, test_region_end - 1),
+        feature_end_positions = c(test_feature_end, test_region_end),
         outliers_direct = data.frame(Pos_1 = test_feature_start - 1, Pos_2 = test_region_end - 2),
         region_ranges = c(test_region_start, test_region_end)
     )
@@ -150,8 +150,8 @@ test_that(".cpp_find_igrs_with_outliers names IGRs from range midpoints", {
 
     for (i in seq_along(test_feature1_end)) {
         result <- .cpp_find_igrs_with_outliers(
-            gene_start_positions = c(1, test_feature2_start[i]),
-            gene_end_positions = c(test_feature1_end[i], test_region_end),
+            feature_start_positions = c(1, test_feature2_start[i]),
+            feature_end_positions = c(test_feature1_end[i], test_region_end),
             outliers_direct = data.frame(Pos_1 = test_outlier[i], Pos_2 = test_region_end),
             region_ranges = c(test_region_start, test_region_end)
         )
@@ -164,8 +164,8 @@ test_that(".cpp_find_igrs_with_outliers names IGRs from range midpoints", {
 
 test_that(".cpp_find_igrs_with_outliers handles empty outliers", {
     result <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = 1,
-        gene_end_positions = 2,
+        feature_start_positions = 1,
+        feature_end_positions = 2,
         outliers_direct = data.frame(Pos_1 = numeric(), Pos_2 = numeric()),
         region_ranges = c(1, 100)
     )
@@ -179,17 +179,17 @@ test_that(".cpp_find_igrs_with_outliers fails with invalid GFF3 data", {
     test_region_ranges = c(1, 100)
     test_cases <- list(
         "no features" = list(starts = numeric(), ends = numeric(), region = test_region_ranges,
-                             expected_error = test_gff_no_genes_error),
+                             expected_error = test_igr_no_features_error),
         "missing feature end" = list(starts = c(1, 20), ends = 10, region = test_region_ranges,
-                                     expected_error = test_gff_unequal_gene_columns_error),
+                                     expected_error = test_gff_feature_column_length_mismatch_error),
         "invalid feature end" = list(starts = 20, ends = 10, region = test_region_ranges,
-                                     expected_error = test_gff_invalid_gene_range_error),
+                                     expected_error = test_gff_invalid_feature_range_error),
         "feature before region start" = list(starts = 0, ends = 10, region = test_region_ranges,
-                                             expected_error = test_gff_gene_outside_region_error),
+                                             expected_error = test_gff_feature_outside_region_error),
         "feature after region end" = list(starts = 90, ends = 101, region = test_region_ranges,
-                                          expected_error = test_gff_gene_outside_region_error),
+                                          expected_error = test_gff_feature_outside_region_error),
         "unsorted features" = list(starts = c(20, 10), ends = c(30, 15), region = test_region_ranges,
-                                   expected_error = test_gff_unsorted_genes_error),
+                                   expected_error = test_gff_unsorted_features_error),
         "missing region end" = list(starts = 1, ends = 10, region = 1, expected_error = test_gff_invalid_region_error),
         "more than two region coordinates" = list(starts = 1, ends = 10, region = c(test_region_ranges, 200),
                                                   expected_error = test_gff_invalid_region_error),
@@ -201,8 +201,8 @@ test_that(".cpp_find_igrs_with_outliers fails with invalid GFF3 data", {
 
     for (test_case in names(test_cases)) {
         expect_error(.cpp_find_igrs_with_outliers(
-            gene_start_positions = test_cases[[test_case]]$starts,
-            gene_end_positions = test_cases[[test_case]]$ends,
+            feature_start_positions = test_cases[[test_case]]$starts,
+            feature_end_positions = test_cases[[test_case]]$ends,
             outliers_direct = outliers,
             region_ranges = test_cases[[test_case]]$region
         ), test_cases[[test_case]]$expected_error, fixed = TRUE, info = test_case)
@@ -211,8 +211,8 @@ test_that(".cpp_find_igrs_with_outliers fails with invalid GFF3 data", {
 
 test_that(".cpp_find_igrs_with_outliers handles one-position IGRs", {
     result <- .cpp_find_igrs_with_outliers(
-        gene_start_positions = c(1, 12),
-        gene_end_positions = c(10, 100),
+        feature_start_positions = c(1, 12),
+        feature_end_positions = c(10, 100),
         outliers_direct = data.frame(Pos_1 = 11, Pos_2 = 50),
         region_ranges = c(1, 100)
     )

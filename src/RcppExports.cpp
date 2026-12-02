@@ -45,16 +45,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // find_igrs_with_outliers
-Rcpp::DataFrame find_igrs_with_outliers(const Rcpp::NumericVector& gene_start_positions, const Rcpp::NumericVector& gene_end_positions, const Rcpp::List& outliers_direct, const Rcpp::NumericVector& region_ranges);
-RcppExport SEXP _GWESExplorer_find_igrs_with_outliers(SEXP gene_start_positionsSEXP, SEXP gene_end_positionsSEXP, SEXP outliers_directSEXP, SEXP region_rangesSEXP) {
+Rcpp::DataFrame find_igrs_with_outliers(const Rcpp::NumericVector& feature_start_positions, const Rcpp::NumericVector& feature_end_positions, const Rcpp::List& outliers_direct, const Rcpp::NumericVector& region_ranges);
+RcppExport SEXP _GWESExplorer_find_igrs_with_outliers(SEXP feature_start_positionsSEXP, SEXP feature_end_positionsSEXP, SEXP outliers_directSEXP, SEXP region_rangesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type gene_start_positions(gene_start_positionsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type gene_end_positions(gene_end_positionsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type feature_start_positions(feature_start_positionsSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type feature_end_positions(feature_end_positionsSEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type outliers_direct(outliers_directSEXP);
     Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type region_ranges(region_rangesSEXP);
-    rcpp_result_gen = Rcpp::wrap(find_igrs_with_outliers(gene_start_positions, gene_end_positions, outliers_direct, region_ranges));
+    rcpp_result_gen = Rcpp::wrap(find_igrs_with_outliers(feature_start_positions, feature_end_positions, outliers_direct, region_ranges));
     return rcpp_result_gen;
 END_RCPP
 }
