@@ -164,11 +164,20 @@
     }
 
     # Read SNP positions.
-    snp_loci <- try(readr::read_delim(file = loci_file$datapath,
-                                      delim = " ",
-                                      col_names = "pos",
-                                      col_types = "i"),
-                    silent = TRUE)
+    snp_loci <- try({
+        positions <- readr::parse_integer(readr::read_lines(loci_file$datapath))
+        readr::stop_for_problems(positions)
+        if (length(positions) == 0L) {
+            stop("Loci file is empty.")
+        }
+        if (anyNA(positions) || any(positions < 0L)) {
+            stop("Loci must contain non-negative positions.")
+        }
+        if (is.unsorted(positions, strictly = TRUE)) {
+            stop("Loci must contain positions in increasing order.")
+        }
+        positions
+    }, silent = TRUE)
 
     if (inherits(snp_loci, "try-error")) {
         return(.status(.STATUS_FAILURE, paste0("Failed to read loci file.",
@@ -179,12 +188,12 @@
     # Convert list of sequences to a matrix and upper case.
     data$msa <- toupper(do.call(rbind, sequences))
 
-    if (ncol(data$msa) != nrow(snp_loci)) {
+    if (ncol(data$msa) != length(snp_loci)) {
         data$msa <- NULL
         return(.status(.STATUS_FAILURE, "Number of SNP loci does not match FASTA sequence length."))
     }
     rownames(data$msa) <- names(sequences)
-    colnames(data$msa) <- snp_loci$pos
+    colnames(data$msa) <- snp_loci
 
     return(.status(.STATUS_SUCCESS, ""))
 }

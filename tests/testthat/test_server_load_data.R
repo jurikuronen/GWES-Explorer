@@ -26,6 +26,9 @@ test_tree_multiple_trees_error <- "Tree file must contain a single phylogenetic 
 test_tree_unknown_format_error <- "Unknown format for tree file: file must end in .nex or .nwk."
 test_tree_missing_files_error <- "Tree plot requires all three files: tree, FASTA and loci."
 test_fasta_invalid_sequence_lengths_error <- "FASTA sequences must have the same length."
+test_loci_read_failure_error <- "Failed to read loci file."
+test_loci_invalid_position_error <- "Loci must contain non-negative positions."
+test_loci_position_order_error <- "Loci must contain positions in increasing order."
 test_loci_invalid_loci_count_error <- "Number of SNP loci does not match FASTA sequence length."
 test_phenotype_read_failure_error <- "Failed to read phenotype data file."
 test_phenotype_no_data_error <- "Phenotype file contains no data."
@@ -446,7 +449,7 @@ test_that(".read_tree replaces negative branch lengths with zero", {
 test_that(".read_msa reads typical data", {
     data <- new.env(parent = emptyenv())
     fasta_file <- test_create_file("test.fasta", c(">A", "acg", ">B", "tgc"))
-    loci_file <- test_create_file("test.loci", c("1", "2", "3"))
+    loci_file <- test_create_file("test.loci", c("0", "1", "2"))
 
     result <- .read_msa(data, fasta_file, loci_file)
 
@@ -454,7 +457,7 @@ test_that(".read_msa reads typical data", {
     expect_identical(data$msa, matrix(
         c("A", "C", "G", "T", "G", "C"),
         nrow = 2, byrow = TRUE,
-        dimnames = list(c("A", "B"), c("1", "2", "3"))
+        dimnames = list(c("A", "B"), c("0", "1", "2"))
     ))
 })
 
@@ -491,6 +494,30 @@ test_that(".read_msa fails with unequal sequence lengths", {
     expect_identical(result$status, .STATUS_FAILURE)
     expect_identical(as.character(result$status_msg), test_fasta_invalid_sequence_lengths_error)
     expect_null(data$msa)
+})
+
+test_that(".read_msa fails with invalid SNP positions", {
+    fasta_file <- test_create_file("test.fasta", c(">A", "acg", ">B", "tgc"))
+    test_cases <- list(
+        "non-integer position" = list(loci = c("0", "1.5", "2"), expected_error = test_loci_read_failure_error),
+        "multiple positions per line" = list(loci = c("0", "1 2", "3"), expected_error = test_loci_read_failure_error),
+        "negative position" = list(loci = c("-1", "1", "2"), expected_error = test_loci_invalid_position_error),
+        "missing position" = list(loci = c("0", "NA", "2"), expected_error = test_loci_invalid_position_error),
+        "blank line" = list(loci = c("0", "", "2"), expected_error = test_loci_invalid_position_error),
+        "duplicate position" = list(loci = c("0", "1", "1"), expected_error = test_loci_position_order_error),
+        "unsorted positions" = list(loci = c("0", "2", "1"), expected_error = test_loci_position_order_error)
+    )
+
+    for (test_case in names(test_cases)) {
+        data <- new.env(parent = emptyenv())
+        loci_file <- test_create_file("test.loci", test_cases[[test_case]]$loci)
+        result <- suppressWarnings(.read_msa(data, fasta_file, loci_file))
+
+        expect_identical(result$status, .STATUS_FAILURE, info = test_case)
+        expect_match(as.character(result$status_msg), test_cases[[test_case]]$expected_error,
+                     fixed = TRUE, info = test_case)
+        expect_null(data$msa, info = test_case)
+    }
 })
 
 test_that(".read_msa fails with invalid loci count", {
