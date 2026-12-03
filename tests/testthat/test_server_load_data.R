@@ -2,6 +2,9 @@ source("../test_helpers.R", local = TRUE)
 
 test_expected_outlier_columns <- c("Pos_1", "Pos_2", "Distance", "Direct", "MI")
 test_expected_gff_columns <- c("start", "end", "Name")
+test_region_group_count <- 12       # Fixed .settings$circular_plot_region_group_count value.
+test_regions_per_group_count <- 10  # Fixed .settings$circular_plot_regions_per_group_count value.
+test_region_count <- test_region_group_count * test_regions_per_group_count
 test_data_fields <- c("outliers", "outliers_direct", "tree", "msa", "phenotype", "gff", "circular_plot_spec")
 test_data_labels <- c("Outliers", "Tree file", "FASTA file", "Loci file", "Phenotype data file", "GFF3 file")
 test_mock_data <- list(
@@ -591,7 +594,7 @@ test_that(".determine_ranges reads range from sequence-region pragma", {
         "##sequence-region chromosome 1 300000"
     ))
 
-    expect_equal(.determine_ranges(data, testfile$datapath), c(1, 300000))
+    expect_equal(.determine_ranges(data, testfile$datapath, test_region_count), c(1, 300000))
 })
 
 test_that(".determine_ranges reads range from region row", {
@@ -601,14 +604,14 @@ test_that(".determine_ranges reads range from region row", {
     data$gff <- rbind(region, genes)
     testfile <- test_create_file("test.gff3", "##gff-version 3")
 
-    expect_equal(.determine_ranges(data, testfile$datapath), c(1, 300000))
+    expect_equal(.determine_ranges(data, testfile$datapath, test_region_count), c(1, 300000))
 
     # If a matching sequence-region pragma is also present, the range must match.
     testfile_with_sequence_region <- test_create_file("test.gff3", c(
         "##gff-version 3",
         "##sequence-region chromosome 1 300000"
     ))
-    expect_equal(.determine_ranges(data, testfile_with_sequence_region$datapath), c(1, 300000))
+    expect_equal(.determine_ranges(data, testfile_with_sequence_region$datapath, test_region_count), c(1, 300000))
 })
 
 test_that(".determine_ranges reads range from maximum feature end position", {
@@ -616,7 +619,7 @@ test_that(".determine_ranges reads range from maximum feature end position", {
     data$gff <- data.frame(type = "gene", start = c(200, 10), end = c(200000, 100))
     testfile <- test_create_file("test.gff3", "##gff-version 3")
 
-    expect_equal(.determine_ranges(data, testfile$datapath), c(1, 200000))
+    expect_equal(.determine_ranges(data, testfile$datapath, test_region_count), c(1, 200000))
 })
 
 test_that(".determine_ranges fails with invalid ranges", {
@@ -668,22 +671,19 @@ test_that(".determine_ranges fails with invalid ranges", {
         data$gff <- test_cases[[test_case]]$gff
         testfile <- test_create_file("test.gff3", c("##gff-version 3", test_cases[[test_case]]$lines))
 
-        message <- tryCatch(.determine_ranges(data, testfile$datapath), error = conditionMessage)
+        message <- tryCatch(.determine_ranges(data, testfile$datapath, test_region_count), error = conditionMessage)
         expect_match(message, test_cases[[test_case]]$message, fixed = TRUE, info = test_case)
     }
 })
 
-test_that(".determine_ranges calculates expectations from the region count settings", {
-    test_set_region_counts(groups = 2, regions_per_group = 3)
+test_that(".determine_ranges fails with ranges less than 1 kilobase per region", {
     data <- new.env(parent = emptyenv())
     data$gff <- data.frame(type = character(), start = numeric(), end = numeric())
     testfile <- test_create_file("test.gff3", c("##gff-version 3", "##sequence-region chromosome 1 6000"))
 
-    expect_equal(.determine_ranges(data, testfile$datapath), c(1, 6000))
+    expect_equal(.determine_ranges(data, testfile$datapath, region_count = 6), c(1, 6000))
 
-    test_set_region_counts(groups = 2, regions_per_group = 6)
-
-    message <- tryCatch(.determine_ranges(data, testfile$datapath), error = conditionMessage)
+    message <- tryCatch(.determine_ranges(data, testfile$datapath, region_count = 12), error = conditionMessage)
     expect_match(message, test_gff_invalid_region_span_error, fixed = TRUE)
 })
 
@@ -698,7 +698,7 @@ test_that(".read_gff inserts calculated IGRs and sorts the output", {
         "chromosome\t.\tgene\t1\t1000\t.\t+\t.\tID=gene1;Name=test1"
     ))
 
-    result <- .read_gff(data, testfile)
+    result <- .read_gff(data, testfile, test_region_count)
 
     expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_gff_data(data,
@@ -719,7 +719,7 @@ test_that(".read_gff prefers gene features when available", {
         "chromosome\t.\tCDS\t200\t300\t.\t+\t0\tID=cds2;Parent=gene2;Name=cds2"
     ))
 
-    result <- .read_gff(data, testfile)
+    result <- .read_gff(data, testfile, test_region_count)
 
     expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_gff_data(data, c(1, 200), c(100, 300), c("gene1", "gene2"))
@@ -735,7 +735,7 @@ test_that(".read_gff uses CDS features when gene features are absent", {
         "chromosome\t.\tCDS\t1\t100\t.\t+\t.\tID=cds1;Name=cds1"
     ))
 
-    result <- .read_gff(data, testfile)
+    result <- .read_gff(data, testfile, test_region_count)
 
     expect_identical(result$status, .STATUS_SUCCESS)
     test_verify_gff_data(data, c(1, 201), c(100, 300), c("cds1", "cds2"))
@@ -745,7 +745,7 @@ test_that(".read_gff fails without data", {
     data <- new.env(parent = emptyenv())
     testfile <- test_create_file("test.gff3", character())
 
-    result <- suppressWarnings(.read_gff(data, testfile))
+    result <- suppressWarnings(.read_gff(data, testfile, test_region_count))
 
     expect_identical(result$status, .STATUS_FAILURE)
     expect_identical(as.character(result$status_msg), test_gff_no_data_error)
@@ -756,7 +756,7 @@ test_that(".read_gff fails with invalid data", {
     data <- new.env(parent = emptyenv())
     testfile <- test_create_file("test.gff3", c("##gff-version 3", "asd"))
 
-    result <- suppressWarnings(.read_gff(data, testfile))
+    result <- suppressWarnings(.read_gff(data, testfile, test_region_count))
 
     expect_identical(result$status, .STATUS_FAILURE)
     expect_match(as.character(result$status_msg), test_gff_invalid_regions_error, fixed = TRUE)
@@ -770,7 +770,7 @@ test_that(".read_gff fails without features", {
         "chromosome\t.\tregion\t1\t300000\t.\t+\t.\tID=chromosome;Name=chromosome"
     ))
 
-    result <- .read_gff(data, testfile)
+    result <- .read_gff(data, testfile, test_region_count)
 
     expect_identical(result$status, .STATUS_FAILURE)
     expect_identical(as.character(result$status_msg), test_gff_no_features_error)
@@ -787,7 +787,7 @@ test_that(".read_gff fails when range determination fails", {
         "chromosome\t.\tgene\t1\t6000\t.\t+\t.\tID=gene1;Name=gene1"
     ))
 
-    result <- .read_gff(data, testfile)
+    result <- .read_gff(data, testfile, test_region_count)
 
     expect_identical(result$status, .STATUS_FAILURE)
     expect_null(data$gff)
@@ -804,7 +804,7 @@ test_that(".read_gff fails when feature preparation fails", {
         "chromosome\t.\tgene\t1\t1000\t.\t+\t.\tID=gene1;Name=gene1"
     ))
 
-    result <- .read_gff(data, testfile)
+    result <- .read_gff(data, testfile, test_region_count)
 
     expect_identical(result$status, .STATUS_FAILURE)
     expect_null(data$gff)
@@ -821,7 +821,9 @@ test_that(".read_data fails without an outliers file", {
         fasta_file = NULL,
         loci_file = NULL,
         phenotype_file = NULL,
-        gff_file = NULL
+        gff_file = NULL,
+        region_group_count = test_region_group_count,
+        regions_per_group_count = test_regions_per_group_count
     )
 
     expect_identical(result$status, .STATUS_FAILURE)
@@ -847,7 +849,9 @@ test_that(".read_data fails without all tree files", {
             fasta_file = if ("fasta_file" %in% test_case) testfile,
             loci_file = if ("loci_file" %in% test_case) testfile,
             phenotype_file = NULL,
-            gff_file = NULL
+            gff_file = NULL,
+            region_group_count = test_region_group_count,
+            regions_per_group_count = test_regions_per_group_count
         )
 
         test_case_error <- paste(test_case, collapse = " and ")
@@ -868,7 +872,9 @@ test_that(".read_data clears not-loaded data on success", {
         fasta_file = NULL,
         loci_file = NULL,
         phenotype_file = NULL,
-        gff_file = NULL
+        gff_file = NULL,
+        region_group_count = test_region_group_count,
+        regions_per_group_count = test_regions_per_group_count
     )
 
     expect_identical(result$status, .STATUS_SUCCESS)
@@ -921,7 +927,9 @@ test_that(".read_data fails when any file reader fails", {
             fasta_file = testfiles$fasta_file,
             loci_file = testfiles$loci_file,
             phenotype_file = testfiles$phenotype_file,
-            gff_file = testfiles$gff_file
+            gff_file = testfiles$gff_file,
+            region_group_count = test_region_group_count,
+            regions_per_group_count = test_regions_per_group_count
         ))
 
         expect_identical(result$status, .STATUS_FAILURE, info = test_case)
@@ -934,7 +942,7 @@ test_that(".read_data fails when circular plot preparation fails", {
     data <- list2env(test_mock_data, parent = emptyenv())
     # Use an outliers file with all MIs equal to trigger the error.
     outliers_testfile <- test_create_file("test.outliers", c("1 2 3 1 1.0", "4 5 6 1 1.0"))
-    gene_ends <- seq_len(.settings$circular_plot_region_count) * 1000
+    gene_ends <- seq_len(4) * 1000
     gff_testfile <- test_create_file("test.gff3", c(
         "##gff-version 3",
         sprintf("chromosome\t.\tgene\t%d\t%d\t.\t+\t.\tName=gene%d",
@@ -948,7 +956,9 @@ test_that(".read_data fails when circular plot preparation fails", {
         fasta_file = NULL,
         loci_file = NULL,
         phenotype_file = NULL,
-        gff_file = gff_testfile
+        gff_file = gff_testfile,
+        region_group_count = 2,
+        regions_per_group_count = 2
     )
 
     expect_identical(result$status, .STATUS_FAILURE)

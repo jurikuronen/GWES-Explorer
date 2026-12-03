@@ -164,9 +164,5 @@
 .settings$circular_plot_feature_view_min_radius <- .settings$circular_plot_feature_arc_thickness + 1
 .settings$circular_plot_feature_view_max_radius <- .settings$circular_plot_radius
 
-# Total number of circular plot regions.
-.settings$circular_plot_region_count <-
-    .settings$circular_plot_region_group_count * .settings$circular_plot_regions_per_group_count
-
 # Circular plot size with extra space for margins.
 .settings$circular_plot_size <- 2.1 * .settings$circular_plot_radius

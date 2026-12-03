@@ -46,9 +46,10 @@
 }
 
 # Precomputes necessary data for rendering the circular plot.
-.precompute_circular_plot_data <- function(data) {
+.precompute_circular_plot_data <- function(data, region_group_count, regions_per_group_count) {
     # Assign each GFF row to one of the circular plot's regions.
-    data$gff$feature_region_ids <- .calculate_feature_region_ids(nrow(data$gff), .settings$circular_plot_region_count)
+    region_count <- region_group_count * regions_per_group_count
+    data$gff$feature_region_ids <- .calculate_feature_region_ids(nrow(data$gff), region_count)
 
     # Find the feature containing each outlier position.
     outlier_feature_rows <- .cpp_find_outlier_feature_rows(data$gff$start,
@@ -71,13 +72,15 @@
     max_mi <- max(data$outliers$MI)
 
     # Build the outer region slices and links.
-    region_hierarchy <- .create_region_edge_bundling_hierarchy(data$gff$end)
+    region_hierarchy <- .create_region_edge_bundling_hierarchy(data$gff$end,
+                                                               region_group_count,
+                                                               regions_per_group_count)
     region_links <- .create_region_links(data$outliers_direct, min_mi, max_mi)
     circular_plot_spec <- .circular_plot_vega_spec(region_hierarchy, region_links)
 
     # Add the feature and position data used by the two inner views.
-    feature_data <- .create_feature_data(data$gff)
-    position_data <- .create_position_data(data$outliers_direct, data$gff)
+    feature_data <- .create_feature_data(data$gff, region_count)
+    position_data <- .create_position_data(data$outliers_direct, data$gff, region_count)
     # Rescale MI values to 0.5-1. To be used for clearer position marker sizes.
     position_data$weight <- .rescale_values(position_data$weight, 0.5, 1, min_mi, max_mi)
     position_links <- .cpp_create_bidirectional_position_links(data$outliers_direct, position_data)

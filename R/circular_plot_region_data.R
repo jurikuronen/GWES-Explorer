@@ -36,10 +36,8 @@
 #
 # Based on Vega's edge-bundling example (https://vega.github.io/vega/examples/edge-bundling/), which implements the
 # method by Holten (2006), https://doi.org/10.1109/TVCG.2006.147.
-.create_region_edge_bundling_hierarchy <- function(feature_end_positions) {
-    region_group_count <- .settings$circular_plot_region_group_count
-    regions_per_group_count <- .settings$circular_plot_regions_per_group_count
-    region_count <- .settings$circular_plot_region_count
+.create_region_edge_bundling_hierarchy <- function(feature_end_positions, region_group_count, regions_per_group_count) {
+    region_count <- region_group_count * regions_per_group_count
     node_count <- region_count + region_group_count + 1L
     # Put region rows first so their row numbers match their region IDs. Then region groups and finally the root.
     root_id <- node_count

@@ -1,6 +1,6 @@
 # Creates feature data that contains position information for the feature views.
-.create_feature_data <- function(gff) {
-    feature_data <- do.call(rbind, lapply(seq_len(.settings$circular_plot_region_count), function(region_id) {
+.create_feature_data <- function(gff, region_count) {
+    feature_data <- do.call(rbind, lapply(seq_len(region_count), function(region_id) {
         feature_rows <- which(gff$feature_region_ids == region_id)
         feature_count <- length(feature_rows)
         data.frame(

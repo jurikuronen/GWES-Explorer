@@ -1,5 +1,5 @@
 # Creates outlier position data for the feature views.
-.create_position_data <- function(direct_outliers, gff) {
+.create_position_data <- function(direct_outliers, gff, region_count) {
 
     # Creates outlier position data for one region.
     create_position_data_for_region <- function(region_id) {
@@ -23,8 +23,7 @@
     }
 
     # Combine outlier positions from all regions.
-    position_data_by_region <- lapply(seq_len(.settings$circular_plot_region_count),
-                                     create_position_data_for_region)
+    position_data_by_region <- lapply(seq_len(region_count), create_position_data_for_region)
     position_data <- do.call(rbind, position_data_by_region)
 
     # First sort by descending MI to remove duplicate positions (keep the highest MI).

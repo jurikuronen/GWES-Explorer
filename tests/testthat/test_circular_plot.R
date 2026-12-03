@@ -10,7 +10,6 @@ test_invalid_target_range_error <- "Target range must have finite limits with ta
 
 # Creates and precomputes circular plot test data.
 test_create_circular_plot_data <- function() {
-    test_set_region_counts(groups = 1, regions_per_group = 2) # nolint: object_usage_linter
     data <- new.env(parent = emptyenv())
 
     data$outliers <- data.frame(
@@ -27,7 +26,7 @@ test_create_circular_plot_data <- function() {
         end = c(100, 200, 300),
         Name = c(test_gff_feature_1, test_gff_igr, test_gff_feature_2)
     )
-    .precompute_circular_plot_data(data)
+    .precompute_circular_plot_data(data, region_group_count = 1, regions_per_group_count = 2)
     return(data)
 }
 

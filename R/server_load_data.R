@@ -226,7 +226,7 @@
 }
 
 # Determines the range from a GFF3 file.
-.determine_ranges <- function(data, gff_filepath) {
+.determine_ranges <- function(data, gff_filepath, region_count) {
     # Check if a "region" row gives the range.
     region_rows <- data$gff[data$gff$type == "region", c("start", "end"), drop = FALSE]
 
@@ -265,7 +265,7 @@
     }
 
     # Require at least a one kilobase span for each circular plot region.
-    minimum_range_length <- .settings$circular_plot_region_count * 1000L
+    minimum_range_length <- region_count * 1000L
     if (ranges[[2L]] - ranges[[1L]] + 1L < minimum_range_length) {
         stop(paste0("GFF3 region must span at least ",
                     format(minimum_range_length, big.mark = ",", scientific = FALSE, trim = TRUE),
@@ -276,7 +276,7 @@
 }
 
 # Reads a GFF3 file.
-.read_gff <- function(data, gff_file) {
+.read_gff <- function(data, gff_file, region_count) {
     if (!("datapath" %in% colnames(gff_file))) {
         return(.status(.STATUS_FAILURE, "Internal error: got invalid GFF3 file data."))
     }
@@ -299,7 +299,7 @@
         return(.status(.STATUS_FAILURE, "GFF3 file contains no data."))
     }
 
-    ranges <- try(.determine_ranges(data, gff_file$datapath), silent = TRUE)
+    ranges <- try(.determine_ranges(data, gff_file$datapath, region_count), silent = TRUE)
     if (inherits(ranges, "try-error")) {
         error_msg <- ranges
         data$gff <- NULL
@@ -350,7 +350,16 @@
 }
 
 # Reads files uploaded from the Shiny UI.
-.read_data <- function(data, outliers_file, tree_file, fasta_file, loci_file, phenotype_file, gff_file) {
+.read_data <- function(data,
+                       outliers_file,
+                       tree_file,
+                       fasta_file,
+                       loci_file,
+                       phenotype_file,
+                       gff_file,
+                       region_group_count,
+                       regions_per_group_count)
+{
     if (is.null(outliers_file)) {
         return(.status(.STATUS_FAILURE, "Outliers file must be provided."))
     }
@@ -401,11 +410,15 @@
 
     # Read GFF3 file if provided.
     if (!is.null(gff_file)) {
-        read_gff_status <- .read_gff(loaded_data, gff_file)
+        region_count <- region_group_count * regions_per_group_count
+        read_gff_status <- .read_gff(loaded_data, gff_file, region_count)
         if (read_gff_status$status == .STATUS_FAILURE) {
             return(read_gff_status)
         }
-        circular_plot_result <- try(.precompute_circular_plot_data(loaded_data), silent = TRUE)
+        circular_plot_result <- try(
+            .precompute_circular_plot_data(loaded_data, region_group_count, regions_per_group_count),
+            silent = TRUE
+        )
         if (inherits(circular_plot_result, "try-error")) {
             return(.status(.STATUS_FAILURE, paste0("Failed to prepare circular plot.",
                                                    "<br><br>",

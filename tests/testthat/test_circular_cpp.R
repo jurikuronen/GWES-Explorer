@@ -24,7 +24,7 @@ test_outliers_direct <- data.frame(
 )
 test_outliers_direct$Pos_1_region <- test_gff$feature_region_ids[test_outliers_direct$Pos_1_feature_row]
 test_outliers_direct$Pos_2_region <- test_gff$feature_region_ids[test_outliers_direct$Pos_2_feature_row]
-test_position_data <- .create_position_data(test_outliers_direct, test_gff)
+test_position_data <- .create_position_data(test_outliers_direct, test_gff, region_count = 2)
 test_position_links <- .cpp_create_bidirectional_position_links(test_outliers_direct, test_position_data)
 
 test_that(".cpp_create_bidirectional_position_links creates two link rows for each direct outlier pair", {

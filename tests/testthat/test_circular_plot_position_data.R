@@ -14,7 +14,7 @@ test_outliers_direct$Pos_1_region <- test_gff$feature_region_ids[test_outliers_d
 test_outliers_direct$Pos_2_region <- test_gff$feature_region_ids[test_outliers_direct$Pos_2_feature_row]
 
 test_that(".create_position_data keeps the highest MI for each position", {
-    result <- .create_position_data(test_outliers_direct, test_gff)
+    result <- .create_position_data(test_outliers_direct, test_gff, region_count = 2)
 
     # Position 12 occurs in both columns, with MI 0.9 and 0.4.
     expect_identical(result$position, c(11L, 6L, 1L, 12L, 23L))
@@ -24,7 +24,7 @@ test_that(".create_position_data keeps the highest MI for each position", {
 })
 
 test_that(".create_position_data uses the position margin", {
-    result <- .create_position_data(test_outliers_direct, test_gff)
+    result <- .create_position_data(test_outliers_direct, test_gff, region_count = 2)
 
     margin <- .settings$circular_plot_position_margin_fraction
     expect_equal(result$position_in_feature[result$position == 1], margin)
@@ -34,7 +34,7 @@ test_that(".create_position_data uses the position margin", {
 
 # Regression test for a division by zero bug.
 test_that(".create_position_data centers outliers in one-base features", {
-    result <- .create_position_data(test_outliers_direct, test_gff)
+    result <- .create_position_data(test_outliers_direct, test_gff, region_count = 2)
 
     expect_equal(result$position_in_feature[result$position == 23], 0.5)
 })

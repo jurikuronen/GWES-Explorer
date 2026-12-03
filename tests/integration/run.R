@@ -19,8 +19,10 @@ run_integration_tests <- function() {
         fasta_file = test_example_file("maela_fasta.fasta"),
         loci_file = test_example_file("maela_loci.loci"),
         phenotype_file = test_example_file("maela_phenotypes.csv"),
-        gff_file = test_example_file("maela_gff.gff3")
+        gff_file = test_example_file("maela_gff.gff3"),
         # nolint end
+        region_group_count = 12,      # Fixed .settings$circular_plot_region_group_count value.
+        regions_per_group_count = 10  # Fixed .settings$circular_plot_regions_per_group_count value.
     )
     if (data_load_result$status != GWESExplorer:::.STATUS_SUCCESS) {
         stop(as.character(data_load_result$status_msg))

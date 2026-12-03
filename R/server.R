@@ -160,7 +160,9 @@
                                   fasta_file = fasta_file,
                                   loci_file = loci_file,
                                   phenotype_file = phenotype_file,
-                                  gff_file = gff_file)
+                                  gff_file = gff_file,
+                                  region_group_count = .settings$circular_plot_region_group_count,
+                                  regions_per_group_count = .settings$circular_plot_regions_per_group_count)
         if (load_status$status == .STATUS_SUCCESS) {
             output$data_load_result <- shiny::renderText({"Data loaded!"})
             .update_data_ui()
