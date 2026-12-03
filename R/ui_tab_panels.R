@@ -56,6 +56,39 @@
 
         shiny::p("The circular plot requires a GFF3 file."),
         shiny::uiOutput("gff_file_input"),
+        .plot_settings_switch(
+            input_id = "show_circular_plot_region_settings",
+            label = "Circular plot settings"
+        ),
+        shiny::conditionalPanel(
+            condition = "input.show_circular_plot_region_settings",
+            .div_inline_block(
+                width_cm = 5,
+                shiny::sliderInput(
+                    inputId = "circular_plot_region_group_count",
+                    label = "Region groups:",
+                    min = .settings$circular_plot_region_group_count_min,
+                    max = .settings$circular_plot_region_group_count_max,
+                    value = .settings$circular_plot_region_group_count,
+                    step = 1
+                )
+            ),
+            .div_inline_block(
+                width_cm = 0.5,
+                content = NULL
+            ),
+            .div_inline_block(
+                width_cm = 5,
+                shiny::sliderInput(
+                    inputId = "circular_plot_regions_per_group_count",
+                    label = "Regions per group:",
+                    min = .settings$circular_plot_regions_per_group_count_min,
+                    max = .settings$circular_plot_regions_per_group_count_max,
+                    value = .settings$circular_plot_regions_per_group_count,
+                    step = 1
+                )
+            )
+        ),
         shiny::hr(),
 
         shiny::actionButton(
@@ -150,6 +183,17 @@
         shiny::p(
             "The ", shiny::code("attributes"), " field should contain a ", shiny::code("Name"),
             " tag for use as the feature label in GWES-Explorer."
+        ),
+        shiny::p(
+            sprintf(
+                paste("The plot divides the features into selectable regions, by default %d groups of %d regions each,",
+                      "for a total of %d regions."),
+                .settings$circular_plot_region_group_count,
+                .settings$circular_plot_regions_per_group_count,
+                .settings$circular_plot_region_group_count * .settings$circular_plot_regions_per_group_count
+            ),
+            "Please adjust these values in ", shiny::strong("Circular plot settings"), " if the features don't ",
+            "display well within the regions."
         )
     )
 }

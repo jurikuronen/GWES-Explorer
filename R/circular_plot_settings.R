@@ -63,6 +63,12 @@
 .settings$circular_plot_region_group_count <- 12
 .settings$circular_plot_regions_per_group_count <- 10
 
+# Minimum and maximum values for the region groups and regions per group sliders.
+.settings$circular_plot_region_group_count_min <- 4
+.settings$circular_plot_region_group_count_max <- 16
+.settings$circular_plot_regions_per_group_count_min <- 4
+.settings$circular_plot_regions_per_group_count_max <- 16
+
 # Fraction of the angular distance between regions left as spacing between the regions.
 .settings$circular_plot_region_gap_fraction <- 0.05
 

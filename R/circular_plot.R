@@ -47,9 +47,19 @@
 
 # Precomputes necessary data for rendering the circular plot.
 .precompute_circular_plot_data <- function(data, region_group_count, regions_per_group_count) {
-    # Assign each GFF row to one of the circular plot's regions.
     region_count <- region_group_count * regions_per_group_count
-    data$gff$feature_region_ids <- .calculate_feature_region_ids(nrow(data$gff), region_count)
+    feature_count <- nrow(data$gff)
+    if (feature_count < region_count) {
+        stop(
+            sprintf("Circular plot needs at least %d GFF3 features for %d regions, got %d.",
+                    region_count,
+                    region_count,
+                    feature_count)
+        )
+    }
+
+    # Assign each GFF row to one of the circular plot's regions.
+    data$gff$feature_region_ids <- .calculate_feature_region_ids(feature_count, region_count)
 
     # Find the feature containing each outlier position.
     outlier_feature_rows <- .cpp_find_outlier_feature_rows(data$gff$start,
